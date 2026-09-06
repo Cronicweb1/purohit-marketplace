@@ -77,6 +77,7 @@ class _ConversationPageState extends ConsumerState<ConversationPage> {
       ref.invalidate(conversationsProvider);
     } catch (e) {
       if (!mounted) return;
+      final t = ref.read(stringsProvider);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('${t.couldNotSendMessage} $e')));
     } finally {
@@ -164,7 +165,7 @@ class _ConversationPageState extends ConsumerState<ConversationPage> {
               ),
               data: (list) {
                 if (list.isEmpty) {
-                  return const EmptyState(
+                  return EmptyState(
                     icon: Icons.waving_hand_outlined,
                     title: t.sayHello,
                     message: t.chatEmptyBody,
@@ -281,7 +282,7 @@ class _Composer extends StatelessWidget {
                 minLines: 1,
                 maxLines: 5,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: t.writeMessage,
                   isDense: true,
                 ),

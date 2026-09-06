@@ -47,7 +47,7 @@ class MessagesPage extends ConsumerWidget {
           ),
           data: (list) {
             if (list.isEmpty) {
-              return const RefreshableBody(
+              return RefreshableBody(
                 child: EmptyState(
                   icon: Icons.forum_outlined,
                   title: t.noConversationsYet,

@@ -280,4 +280,3 @@ abstract class AppStrings {
   String get couldNotSendMessage;
   String get statusPurohitSelected;
 }
-}
