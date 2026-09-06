@@ -252,7 +252,7 @@ class _Bubble extends StatelessWidget {
   }
 }
 
-class _Composer extends StatelessWidget {
+class _Composer extends ConsumerWidget {
   const _Composer({
     required this.controller,
     required this.sending,
@@ -264,7 +264,8 @@ class _Composer extends StatelessWidget {
   final Future<void> Function() onSend;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(stringsProvider);
     return SafeArea(
       top: false,
       child: Container(
