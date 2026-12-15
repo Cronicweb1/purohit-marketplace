@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book Pandit · Video verification</title><link rel="stylesheet" href="./style.css"></head>
+<body><main>
+<h1>Video verification</h1><p>Book Pandit · Secure interview workspace</p>
+<section id="login"><h2>Sign in</h2><form id="loginForm">
+<label>Email <input id="email" type="email" required autocomplete="username"></label>
+<label>Password <input id="password" type="password" required autocomplete="current-password"></label>
+<button>Sign in</button></form>
+<button id="sendCode">Email a sign-in code</button>
+<form id="codeForm" hidden><label>Code <input id="code" inputmode="numeric" autocomplete="one-time-code" required></label><button>Verify code</button></form></section>
+<section id="workspace" hidden><button id="signout">Sign out</button>
+<h2>Interviews</h2><button id="refresh">Refresh</button><div id="sessions"></div>
+<div id="reviewer" hidden><h3>Awaiting applicants</h3><div id="applicants"></div></div></section>
+<section id="room" hidden><h2>Interview room</h2>
+<p>Live audio and video will start only after the applicant consents. Calls are not recorded. Requested still images are stored privately for review.</p>
+<div id="consent" hidden><button id="accept">Consent and join</button><button id="decline">Decline</button></div>
+<div class="videos"><div><video id="local" autoplay muted playsinline></video><p>Your camera</p></div><div><video id="remote" autoplay playsinline></video><p>Other participant</p></div></div>
+<div id="callControls" hidden><button id="switchCamera">Switch camera</button><button id="hangup">Leave call</button></div>
+<div id="requestControls" hidden><p id="idRule"></p><h3>Request a still image</h3>
+<label>Document type <select id="category"><option value="id_front">ID front</option><option value="id_back">ID back</option><option value="transcript">Academic transcript</option><option value="custom">Custom transcript</option></select></label>
+<label>Document label <input id="label" maxlength="100" placeholder="e.g. Sanskrit studies transcript"></label>
+<button id="request">Request capture</button><button id="complete">Complete interview</button><button id="cancel">Cancel interview</button></div>
+<div id="captureControls" hidden><h3 id="captureTitle">Capture requested document</h3>
+<p>Position the document in your camera view. Check the image before uploading.</p>
+<button id="snapshot">Take photo</button><canvas id="preview" hidden></canvas>
+<button id="upload" hidden>Upload this photo</button><button id="discard" hidden>Discard</button></div>
+<h3>Captured documents</h3><div id="captures"></div></section>
+<p id="notice" role="status" aria-live="polite"></p>
+</main><script type="module" src="./app.js"></script></body></html>

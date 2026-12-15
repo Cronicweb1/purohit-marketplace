@@ -9,6 +9,7 @@ import '../../core/format.dart';
 import '../../models/verification.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/feedback.dart';
+import '../../widgets/video_kyc_link.dart';
 import '../../widgets/skeletons.dart';
 import '../../widgets/states.dart';
 
@@ -105,6 +106,7 @@ class AdminPage extends ConsumerWidget {
       ),
       body: Column(
         children: [
+          const VideoKycLink(),
           SizedBox(
             height: 56,
             child: ListView(
@@ -309,7 +311,8 @@ class _CaseCardState extends ConsumerState<_CaseCard> {
               _ProofBlock(
                 icon: Icons.badge_outlined,
                 title: '${d.roleLabel} \u00b7 ${d.typeLabel}',
-                privatePath: d.storageProvider == 'supabase' ? d.storagePath : null,
+                privatePath:
+                    d.storageProvider == 'supabase' ? d.storagePath : null,
                 lines: [
                   'File: ${d.storagePath}',
                   if (d.sizeBytes != null) d.readableSize,

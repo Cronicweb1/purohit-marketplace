@@ -1,0 +1,25 @@
+# Video KYC workspace
+
+A responsive Cloudflare Worker app for reviewers and applicants. Both sign in with their existing Supabase account. Password and email OTP sign-in are supported. Reviewers have `app_metadata.role` set to `kyc_reviewer` or `admin` by a trusted administrator. Never assign this through user-editable metadata.
+
+## Workflow
+
+1. A reviewer invites a pending Purohit from the workspace.
+2. The applicant signs in, opens the invitation and consents to live audio/video and private still-image capture.
+3. The reviewer requests ID front, ID back, an academic transcript or a named custom transcript. The applicant switches cameras if needed, takes a photo, previews it and uploads it. Repeat for each page or document.
+4. The reviewer reviews private images and completes the interview. An admin still makes the final approval in the existing verification console. The existing identity and training requirements remain in force.
+5. Either party can leave. The applicant leaving cancels the interview. Cancel and reinvite if a browser or connection fails.
+
+The workspace does not record calls. Completion requires an ID front capture. Aadhaar and Voter ID also require the back. PAN requires only the front. Passport uses the photo page. Driving licence and ration card allow an optional back when relevant. The ID type is copied from registration when the invitation is created. Reviewers must manually verify the person's identity, transcript authenticity and Guru references. Captures supplement the registration evidence.
+
+## Deployment
+
+Apply migrations 0014 and 0015 in order after reviewing rollout impact. Existing approved profiles remain approved. Existing pending applicants may need to resubmit training evidence. After 0015, new approvals also require a completed interview.
+
+Deploy this directory as a separate Worker with Wrangler. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` to the project's public client values. Never use the service-role key. Configure a custom domain and share its HTTPS address with applicants and reviewers. The existing public showcase Worker remains unchanged.
+
+WebRTC needs a TURN relay for restrictive networks. Set `ICE_SERVERS_JSON` to an array of WebRTC ICE server configurations for testing. For production, use an authenticated credential-minting endpoint with short-lived TURN credentials instead of embedding permanent relay credentials. Without TURN, the default STUN configuration will fail on some networks.
+
+Before launch, configure privacy notice, retention/deletion procedures, access reviews and a support process. Test on real Android/iOS browsers and restrictive networks, including denied permissions, consent withdrawal, signed image access and role isolation. Images are stored in a private bucket. No automated identity verification or bank-grade certification is implied.
+
+To expose the workspace link in the Flutter registration and admin screens, build with `--dart-define=KYC_WEB_URL=https://your-kyc-host.example` after configuring the Worker.
