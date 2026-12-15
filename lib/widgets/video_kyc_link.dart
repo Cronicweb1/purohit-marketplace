@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 class VideoKycLink extends StatelessWidget {
   const VideoKycLink({super.key});
 
-  static const _url = String.fromEnvironment('KYC_WEB_URL');
+  static const _url = String.fromEnvironment('KYC_WEB_URL', defaultValue: 'https://kyc.bookpandit.app');
 
   @override
   Widget build(BuildContext context) {

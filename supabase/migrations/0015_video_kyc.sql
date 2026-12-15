@@ -38,7 +38,7 @@ create or replace function public.kyc_participant(session_id uuid, active_only b
 returns boolean language sql stable security definer set search_path = public, pg_temp as $$
   select exists(select 1 from public.kyc_interviews i where i.id = session_id
     and (not active_only or i.status = 'active')
-    and (i.pandit_id = auth.uid() or
+    and ((not active_only and public.is_admin()) or i.pandit_id = auth.uid() or
       (i.reviewer_id = auth.uid() and public.is_kyc_reviewer())));
 $$;
 alter table public.kyc_interviews enable row level security;

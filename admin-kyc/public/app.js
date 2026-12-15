@@ -65,7 +65,7 @@ async function refresh() {
   $('sessions').replaceChildren();
   for (const s of rows) {
     const row=el('div',s.id+' · '+s.status); row.className='row';
-    if (['open','active'].includes(s.status)) action(row,'Open room',()=>openRoom(s));
+    if (['open','active'].includes(s.status) && (s.reviewer_id===auth.user.id || s.pandit_id===auth.user.id)) action(row,'Open room',()=>openRoom(s));
     else action(row,'View evidence',()=>{session=s;role=reviewer() && s.reviewer_id===auth.user.id?'reviewer':'applicant';show('room',true);show('callControls',false);show('requestControls',false);show('captureControls',false);show('consent',false);return listCaptures();});
     $('sessions').append(row);
   }
