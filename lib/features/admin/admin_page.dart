@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/session.dart';
 import '../../data/verification_repository.dart';
+import '../../data/storage_repository.dart';
 import '../../core/format.dart';
 import '../../models/verification.dart';
 import '../../theme/app_theme.dart';
@@ -193,9 +194,12 @@ class _CaseCardState extends ConsumerState<_CaseCard> {
     if (to == 'rejected') {
       reason = await _askReason();
       if (reason == null) return;
-    } else if (to == 'approved' && !item.hasProof) {
-      final ok = await _confirmNoProof();
-      if (ok != true) return;
+    } else if (to == 'approved' &&
+        (!item.hasProof || !item.hasIdentityDocument)) {
+      showAppSnack(
+          context, 'Identity and a transcript or guru reference are required.',
+          tone: SnackTone.neutral);
+      return;
     }
 
     setState(() => _busy = true);
@@ -253,25 +257,6 @@ class _CaseCardState extends ConsumerState<_CaseCard> {
     return result;
   }
 
-  Future<bool?> _confirmNoProof() => showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('No proof on file'),
-          content: const Text(
-            'This purohit has neither a certificate nor a guru reference. '
-            'Approve anyway?',
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel')),
-            FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Approve')),
-          ],
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
@@ -287,8 +272,7 @@ class _CaseCardState extends ConsumerState<_CaseCard> {
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(horizontal: Gap.lg),
-          childrenPadding:
-              const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.lg),
+          childrenPadding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.lg),
           title: Text(item.fullName,
               style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Padding(
@@ -296,8 +280,7 @@ class _CaseCardState extends ConsumerState<_CaseCard> {
             child: Text(
               [
                 if (item.cityLabel != null) item.cityLabel!,
-                if (item.experienceYears != null)
-                  '${item.experienceYears} yrs',
+                if (item.experienceYears != null) '${item.experienceYears} yrs',
                 item.hasProof ? 'proof attached' : 'no proof',
               ].join(' · '),
               style: const TextStyle(fontSize: 12, color: AppColors.inkMuted),
@@ -326,6 +309,7 @@ class _CaseCardState extends ConsumerState<_CaseCard> {
               _ProofBlock(
                 icon: Icons.badge_outlined,
                 title: '${d.roleLabel} \u00b7 ${d.typeLabel}',
+                privatePath: d.storageProvider == 'supabase' ? d.storagePath : null,
                 lines: [
                   'File: ${d.storagePath}',
                   if (d.sizeBytes != null) d.readableSize,
@@ -347,7 +331,9 @@ class _CaseCardState extends ConsumerState<_CaseCard> {
             for (final c in item.certificates) ...[
               _ProofBlock(
                 icon: Icons.workspace_premium_outlined,
-                title: '${c.kind} · ${c.institution}',
+                title:
+                    '${c.evidenceType == 'academic_transcript' ? 'Academic transcript' : 'Certificate'} · ${c.institution}',
+                privatePath: c.isStoredObject ? c.storagePath : null,
                 lines: [
                   if (c.issuedOn != null)
                     'Issued ${c.issuedOn!.year}-'
@@ -366,8 +352,7 @@ class _CaseCardState extends ConsumerState<_CaseCard> {
                 title: g.guruName,
                 lines: [
                   if (g.gurukulName != null) g.gurukulName!,
-                  if (g.yearsStudied != null)
-                    'Studied ${g.yearsStudied} years',
+                  if (g.yearsStudied != null) 'Studied ${g.yearsStudied} years',
                   if (g.hasPhone) 'Phone: ${g.guruPhone}',
                   if (g.notes != null) g.notes!,
                 ],
@@ -378,7 +363,7 @@ class _CaseCardState extends ConsumerState<_CaseCard> {
               const Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'No certificate or guru reference submitted.',
+                  'A private academic transcript or reachable guru reference is required.',
                   style: TextStyle(fontSize: 13, color: AppColors.warning),
                 ),
               ),
@@ -434,11 +419,13 @@ class _ProofBlock extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.lines,
+    this.privatePath,
   });
 
   final IconData icon;
   final String title;
   final List<String> lines;
+  final String? privatePath;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -461,6 +448,8 @@ class _ProofBlock extends StatelessWidget {
                   Text(title,
                       style: const TextStyle(
                           fontSize: 13, fontWeight: FontWeight.w600)),
+                  if (privatePath != null)
+                    _PrivateDocumentButton(path: privatePath!),
                   for (final l in lines)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
@@ -476,6 +465,44 @@ class _ProofBlock extends StatelessWidget {
       );
 }
 
+class _PrivateDocumentButton extends ConsumerWidget {
+  const _PrivateDocumentButton({required this.path});
+  final String path;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => TextButton(
+        onPressed: () async {
+          final url = await ref.read(storageRepositoryProvider).signedUrl(
+                bucket: kVerificationBucket,
+                path: path,
+              );
+          if (!context.mounted) return;
+          if (url == null) {
+            showAppSnack(context, 'Could not open this private document.',
+                tone: SnackTone.neutral);
+            return;
+          }
+          await showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Private document'),
+              content: InteractiveViewer(
+                child: Image.network(url,
+                    errorBuilder: (_, __, ___) =>
+                        const Text('Could not load document.')),
+              ),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Close')),
+              ],
+            ),
+          );
+        },
+        child: const Text('View private document'),
+      );
+}
+
 class _NotAnAdmin extends StatelessWidget {
   const _NotAnAdmin();
 
@@ -486,11 +513,11 @@ class _NotAnAdmin extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.lock_outline, size: 40, color: AppColors.inkFaint),
+              const Icon(Icons.lock_outline,
+                  size: 40, color: AppColors.inkFaint),
               const SizedBox(height: Gap.lg),
               const Text('Admins only',
-                  style:
-                      TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: Gap.sm),
               const Text(
                 'This account does not carry the admin role. The role lives in '

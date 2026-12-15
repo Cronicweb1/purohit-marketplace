@@ -22,7 +22,7 @@ class VerificationRepository {
       'languages, is_available, created_at, '
       'profiles(full_name, avatar_url), '
       'cities(name, state), '
-      'certificates(id, kind, institution, issued_on, storage_provider, storage_path), '
+      'certificates(id, kind, institution, issued_on, storage_provider, storage_path, evidence_type), '
       'guru_references(id, guru_name, guru_phone, gurukul_name, years_studied, notes), '
       'kyc_documents(id, doc_role, doc_type, storage_provider, storage_path, mime_type, size_bytes, created_at)';
 
@@ -88,6 +88,7 @@ class VerificationRepository {
   Future<void> addCertificate({
     required String institution,
     String kind = 'gurukul',
+    String evidenceType = 'certificate',
     DateTime? issuedOn,
     String? documentUrl,
 
@@ -121,6 +122,7 @@ class VerificationRepository {
     await supabase.from('certificates').insert({
       'pandit_id': uid,
       'kind': kind,
+      'evidence_type': evidenceType,
       'institution': institution.trim(),
       if (issuedOn != null)
         'issued_on': issuedOn.toIso8601String().split('T').first,
@@ -202,7 +204,8 @@ class VerificationRepository {
     if (uid == null) return const [];
     final res = await supabase
         .from('certificates')
-        .select('id, kind, institution, issued_on, storage_provider, storage_path')
+        .select(
+            'id, kind, institution, issued_on, storage_provider, storage_path, evidence_type')
         .eq('pandit_id', uid)
         .order('created_at');
     return (res as List)
@@ -238,7 +241,8 @@ class VerificationRepository {
         .order('created_at')
         .limit(100);
     return (res as List)
-        .map((e) => VerificationCase.fromMap(Map<String, dynamic>.from(e as Map)))
+        .map((e) =>
+            VerificationCase.fromMap(Map<String, dynamic>.from(e as Map)))
         .toList();
   }
 
