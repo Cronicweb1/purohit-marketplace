@@ -11,7 +11,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -63,3 +63,19 @@ jobs:
       # you enrol in the Apple Developer Program. Swap to a signed archive +
       # TestFlight upload once the certs are in GitHub Secrets.
       - run: flutter build ios --debug --no-codesign
+
+      # An unsigned device IPA for inspection or later signing. Installing on a
+      # device or distributing via TestFlight requires an Apple signing identity
+      # and provisioning profile.
+      - run: flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app ipa/Payload/
+          cd ipa
+          /usr/bin/zip -qry ../book-pandit-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: book-pandit-unsigned-ipa
+          path: book-pandit-unsigned.ipa
+          if-no-files-found: error

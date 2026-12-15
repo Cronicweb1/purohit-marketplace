@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/supabase_providers.dart';
@@ -10,8 +12,27 @@ import '../models/ritual.dart';
 class ReferenceRepository {
   const ReferenceRepository();
 
+  /// The optional server-side cache contains only public catalogue rows.
+  /// Fall back to the existing RLS-protected query if the function is unavailable.
+  Future<List<dynamic>?> _cachedCatalog(String kind) async {
+    try {
+      final response = await supabase.functions.invoke('reference-catalog',
+          body: {'kind': kind}).timeout(const Duration(seconds: 4));
+      final data = response.data;
+      return data is List ? data : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<List<Ritual>> rituals() async {
     if (!supabaseReady) return const [];
+    final cached = await _cachedCatalog('rituals');
+    if (cached != null) {
+      return cached
+          .map((e) => Ritual.fromMap(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
     final res = await supabase
         .from('rituals')
         .select(
@@ -28,6 +49,12 @@ class ReferenceRepository {
 
   Future<List<City>> cities() async {
     if (!supabaseReady) return const [];
+    final cached = await _cachedCatalog('cities');
+    if (cached != null) {
+      return cached
+          .map((e) => City.fromMap(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
     final res = await supabase
         .from('cities')
         .select('id, name, state')
