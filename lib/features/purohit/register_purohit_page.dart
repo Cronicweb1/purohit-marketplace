@@ -59,7 +59,6 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
   bool _instManual = false;
   Institution? _guruInst;
   bool _guruInstManual = false;
-  final _documentUrl = TextEditingController();
   String _certKind = 'gurukul';
   DateTime? _issuedOn;
 
@@ -106,7 +105,6 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
       _fee,
       _radius,
       _institution,
-      _documentUrl,
       _guruName,
       _guruPhone,
       _gurukulName,
@@ -195,12 +193,16 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
     }
     if (!_useCertificate && !_useGuru) {
       setState(() => _proofError =
-          'Pick at least one: a certificate, a guru reference, or both.');
+          'Provide an academic transcript or a guru reference, or both.');
+      return;
+    }
+    if (_useCertificate && _certImage == null) {
+      setState(() => _proofError = 'Attach your academic transcript.');
       return;
     }
     if (_useCertificate && _institutionName.length < 3) {
-      setState(() =>
-          _error = 'Choose the institution that issued your certificate.');
+      setState(
+          () => _error = 'Choose the institution that issued your transcript.');
       return;
     }
     if (_idType == null) {
@@ -248,7 +250,8 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
       // kyc_documents / certificates row claims a file that does not exist.
       final idPath = await _upload(_idImage, 'identity');
       final addressPath = await _upload(_addressImage, 'address');
-      final certPath = await _upload(_certImage, 'certificate');
+      final certPath =
+          await _upload(_useCertificate ? _certImage : null, 'transcript');
 
       if (idPath != null && _idType != null) {
         await repo.upsertKycDocument(
@@ -274,7 +277,7 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
           institution: _institutionName,
           kind: _certKind,
           issuedOn: _issuedOn,
-          documentUrl: _documentUrl.text,
+          evidenceType: 'academic_transcript',
           storagePath: certPath,
         );
       }
@@ -316,9 +319,8 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(alreadyRegistered
-            ? 'Purohit details'
-            : 'Register as a purohit'),
+        title: Text(
+            alreadyRegistered ? 'Purohit details' : 'Register as a purohit'),
       ),
       body: Form(
         key: _formKey,
@@ -331,7 +333,6 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
               'families and can see the job feed.',
             ),
             const SizedBox(height: Gap.xl),
-
             const _SectionTitle('About you'),
             TextFormField(
               controller: _name,
@@ -423,7 +424,8 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
             const SizedBox(height: Gap.md),
             TextFormField(
               controller: _fee,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(
                 labelText: 'Usual dakshina (INR, optional)',
                 hintText: '5100',
@@ -459,7 +461,6 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
                 alignLabelWithHint: true,
               ),
             ),
-
             const SizedBox(height: Gap.lg),
             const _SectionTitle('Ceremonies you perform'),
             rituals.when(
@@ -485,7 +486,6 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
                 ],
               ),
             ),
-
             const SizedBox(height: Gap.xl),
             const _SectionTitle('Identity'),
             const Text(
@@ -519,7 +519,6 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
                 _idError = null;
               }),
             ),
-
             const SizedBox(height: Gap.xl),
             const _SectionTitle('Address proof (optional)'),
             const Text(
@@ -551,13 +550,10 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
                 _addressError = null;
               }),
             ),
-
             const SizedBox(height: Gap.xl),
             const _SectionTitle('Proof of training'),
             const Text(
-              'Give us at least one. A guru reference carries the same weight '
-              'as a certificate - many respected purohits never attended a '
-              'formal Gurukul. Having both is stronger than either alone.',
+              'An academic transcript or a guru reference is required. You may provide both.',
               style: TextStyle(
                   fontSize: 13, height: 1.5, color: AppColors.inkMuted),
             ),
@@ -567,7 +563,7 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
               runSpacing: Gap.sm,
               children: [
                 FilterChip(
-                  label: const Text('Certificate'),
+                  label: const Text('Academic transcript'),
                   selected: _useCertificate,
                   onSelected: (v) => setState(() {
                     _useCertificate = v;
@@ -598,13 +594,12 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
               const SizedBox(height: Gap.lg),
             ],
             if (_useGuru) ..._guruFields(),
-
             if (_error != null) ...[
               const SizedBox(height: Gap.lg),
               Text(_error!,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 13)),
+                  style:
+                      const TextStyle(color: AppColors.danger, fontSize: 13)),
             ],
-
             const SizedBox(height: Gap.xl),
             FilledButton(
               onPressed: _saving ? null : _submit,
@@ -664,39 +659,14 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
         ),
         const SizedBox(height: Gap.md),
         ImageUploadField(
-          label: 'Photo of the certificate',
-          helper: 'Optional if you paste a link below, but a photo is faster '
-              'for an admin to check.',
+          label: 'Photo of your academic transcript',
+          helper:
+              'Include the institution and relevant studies. Upload a clear image privately.',
           value: _certImage,
-          onChanged: (img) => setState(() => _certImage = img),
-        ),
-        const SizedBox(height: Gap.md),
-        TextFormField(
-          controller: _documentUrl,
-          keyboardType: TextInputType.url,
-          decoration: const InputDecoration(
-            labelText: 'Or paste a link to a scan',
-            hintText: 'https://drive.google.com/...',
-            helperText: 'Upload the scan to Google Drive or DigiLocker, set the '
-                'link to "anyone with the link can view", then paste it here.',
-            helperMaxLines: 3,
-          ),
-          validator: (v) {
-            if (!_useCertificate) return null;
-            final t = (v ?? '').trim();
-            if (t.isEmpty && _certImage != null) return null;
-            if (t.isEmpty) {
-              return 'Attach a photo above, or paste a link here.';
-            }
-            final uri = Uri.tryParse(t);
-            if (uri == null ||
-                !uri.hasScheme ||
-                (uri.scheme != 'http' && uri.scheme != 'https') ||
-                (uri.host).isEmpty) {
-              return 'Paste a full link starting with https://';
-            }
-            return null;
-          },
+          onChanged: (img) => setState(() {
+            _certImage = img;
+            _proofError = null;
+          }),
         ),
       ];
 
@@ -719,7 +689,8 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
   }) {
     final async = ref.watch(institutionsProvider);
     final items = async.asData?.value ?? const <Institution>[];
-    final typing = manual || async.hasError || (async.hasValue && items.isEmpty);
+    final typing =
+        manual || async.hasError || (async.hasValue && items.isEmpty);
 
     return [
       if (typing)
@@ -751,7 +722,9 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
           child: TextButton(
             onPressed: onToggleManual,
             child: Text(
-              manual ? 'Pick from the list instead' : 'Not in the list? Type it',
+              manual
+                  ? 'Pick from the list instead'
+                  : 'Not in the list? Type it',
             ),
           ),
         ),
@@ -766,10 +739,9 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
             labelText: "Guru's name",
             hintText: 'Pandit Shivkumar Shastri',
           ),
-          validator: (v) =>
-              _useGuru && (v == null || v.trim().length < 3)
-                  ? "Please enter your guru's name"
-                  : null,
+          validator: (v) => _useGuru && (v == null || v.trim().length < 3)
+              ? "Please enter your guru's name"
+              : null,
         ),
         const SizedBox(height: Gap.md),
         TextFormField(

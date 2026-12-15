@@ -12,6 +12,7 @@ class Certificate {
     required this.kind,
     required this.institution,
     this.issuedOn,
+    this.evidenceType = 'certificate',
     this.storageProvider = 'supabase',
     this.storagePath = '',
   });
@@ -20,6 +21,7 @@ class Certificate {
   final String kind;
   final String institution;
   final DateTime? issuedOn;
+  final String evidenceType;
   final String storageProvider;
   final String storagePath;
 
@@ -28,8 +30,7 @@ class Certificate {
 
   /// True when the scan lives in our own private bucket rather than being a
   /// link to somebody else's Drive.
-  bool get isStoredObject =>
-      storageProvider == 'supabase' && hasDocument;
+  bool get isStoredObject => storageProvider == 'supabase' && hasDocument;
 
   /// The row only ever stores a path/URL, never the file itself.
   String? get documentUrl =>
@@ -42,6 +43,7 @@ class Certificate {
         issuedOn: m['issued_on'] == null
             ? null
             : DateTime.tryParse(m['issued_on'].toString()),
+        evidenceType: m['evidence_type'] as String? ?? 'certificate',
         storageProvider: m['storage_provider'] as String? ?? 'supabase',
         storagePath: m['storage_path'] as String? ?? '',
       );
@@ -59,6 +61,7 @@ class GuruReference {
 
   final int id;
   final String guruName;
+
   /// Non-nullable since `0005_guru_phone_required.sql`: an unreachable guru is
   /// an unverifiable reference. Rows that predate the migration were backfilled
   /// with the `not-provided` sentinel rather than deleted — they are a real
@@ -68,7 +71,11 @@ class GuruReference {
 
   static const notProvided = 'not-provided';
 
-  bool get hasPhone => guruPhone.isNotEmpty && guruPhone != notProvided;
+  bool get hasPhone {
+    final digits = guruPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    return digits.length >= 10 && digits.length <= 15;
+  }
+
   final String? gurukulName;
   final int? yearsStudied;
   final String? notes;
@@ -119,7 +126,10 @@ class VerificationCase {
   final DateTime? submittedAt;
 
   /// An admin should never approve someone with neither proof on file.
-  bool get hasProof => certificates.isNotEmpty || guruReferences.isNotEmpty;
+  bool get hasProof =>
+      certificates.any(
+          (c) => c.evidenceType == 'academic_transcript' && c.isStoredObject) ||
+      guruReferences.any((g) => g.guruName.trim().length >= 3 && g.hasPhone);
 
   KycDocument? get identityDocument {
     for (final d in kycDocuments) {
@@ -137,7 +147,11 @@ class VerificationCase {
 
   /// Training proof says someone can perform the ceremony. This says we know
   /// who they are - a separate question, and the one a family cares about.
-  bool get hasIdentityDocument => identityDocument != null;
+  bool get hasIdentityDocument {
+    final d = identityDocument;
+    return d != null && d.storageProvider == 'supabase' &&
+        d.storagePath.isNotEmpty && d.storagePath != 'pending-upload';
+  }
 
   static VerificationCase fromMap(Map<String, dynamic> m) {
     final profile = m['profiles'] as Map<String, dynamic>?;
@@ -150,13 +164,14 @@ class VerificationCase {
       experienceYears: (m['experience_years'] as num?)?.toInt(),
       dob: m['dob'] == null ? null : DateTime.tryParse(m['dob'].toString()),
       bio: m['bio'] as String?,
-      languages:
-          (m['languages'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      languages: (m['languages'] as List?)?.map((e) => e.toString()).toList() ??
+          const [],
       certificates: ((m['certificates'] as List?) ?? const [])
           .map((e) => Certificate.fromMap(Map<String, dynamic>.from(e as Map)))
           .toList(),
       guruReferences: ((m['guru_references'] as List?) ?? const [])
-          .map((e) => GuruReference.fromMap(Map<String, dynamic>.from(e as Map)))
+          .map(
+              (e) => GuruReference.fromMap(Map<String, dynamic>.from(e as Map)))
           .toList(),
       kycDocuments: ((m['kyc_documents'] as List?) ?? const [])
           .map((e) => KycDocument.fromMap(Map<String, dynamic>.from(e as Map)))
