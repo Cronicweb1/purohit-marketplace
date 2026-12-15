@@ -16,6 +16,7 @@ import '../../core/format.dart';
 import '../../models/ritual.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/image_upload_field.dart';
+import '../../widgets/video_kyc_link.dart';
 import '../../widgets/pickers.dart';
 
 /// Registration for a purohit.
@@ -551,6 +552,7 @@ class _RegisterPurohitPageState extends ConsumerState<RegisterPurohitPage> {
               }),
             ),
             const SizedBox(height: Gap.xl),
+            const VideoKycLink(),
             const _SectionTitle('Proof of training'),
             const Text(
               'An academic transcript or a guru reference is required. You may provide both.',
