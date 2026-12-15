@@ -10,7 +10,7 @@ A responsive Cloudflare Worker app for reviewers and applicants. Both sign in wi
 4. The reviewer reviews private images and completes the interview. An admin still makes the final approval in the existing verification console. The existing identity and training requirements remain in force.
 5. Either party can leave. The applicant leaving cancels the interview. Cancel and reinvite if a browser or connection fails.
 
-The workspace does not record calls. Completion requires an ID front capture. Request the back when the ID has a meaningful reverse side. Reviewers must manually verify the person's identity, transcript authenticity and Guru references. Captures supplement the registration evidence.
+The workspace does not record calls. Completion requires an ID front capture. Aadhaar and Voter ID also require the back. PAN requires only the front. Passport uses the photo page. Driving licence and ration card allow an optional back when relevant. The ID type is copied from registration when the invitation is created. Reviewers must manually verify the person's identity, transcript authenticity and Guru references. Captures supplement the registration evidence.
 
 ## Deployment
 

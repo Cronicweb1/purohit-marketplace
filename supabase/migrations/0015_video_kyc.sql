@@ -3,6 +3,8 @@ create table public.kyc_interviews (
   id uuid primary key default gen_random_uuid(),
   pandit_id uuid not null references public.pandit_profiles(id),
   reviewer_id uuid not null references auth.users(id),
+  id_type text not null check (id_type in
+    ('aadhaar','voter_id','pan','driving_licence','passport','ration_card')),
   status text not null default 'open' check (status in ('open','active','completed','cancelled')),
   consent_at timestamptz,
   completed_at timestamptz,
@@ -48,18 +50,24 @@ create policy signal_read on public.kyc_interview_signals for select to authenti
   using (public.kyc_participant(interview_id, true));
 create policy signal_insert on public.kyc_interview_signals for insert to authenticated
   with check (sender_id = auth.uid() and public.kyc_participant(interview_id, true)
-    and (kind <> 'capture_request' or public.is_kyc_reviewer()));
+    and (kind <> 'capture_request' or public.is_kyc_reviewer())
+    and (kind <> 'capture_request' or coalesce(payload->>'category','') <> 'id_back'
+      or exists(select 1 from public.kyc_interviews i where i.id = interview_id
+        and i.id_type in ('aadhaar','voter_id','driving_licence','ration_card'))));
 create policy capture_read on public.kyc_interview_captures for select to authenticated
   using (public.kyc_participant(interview_id));
 create policy capture_insert on public.kyc_interview_captures for insert to authenticated
   with check (exists(select 1 from public.kyc_interviews i where i.id = interview_id
     and i.pandit_id = auth.uid() and i.status = 'active')
     and split_part(storage_path,'/',1) = auth.uid()::text
-    and split_part(storage_path,'/',2) = interview_id::text);
+    and split_part(storage_path,'/',2) = interview_id::text
+    and (category <> 'id_back' or exists(select 1 from public.kyc_interviews i
+      where i.id = interview_id and i.id_type in
+        ('aadhaar','voter_id','driving_licence','ration_card'))));
 
 create or replace function public.open_kyc_interview(p_pandit uuid)
 returns uuid language plpgsql security definer set search_path = public, pg_temp as $$
-declare result uuid;
+declare result uuid; document_type text;
 begin
   if not public.is_kyc_reviewer() or auth.uid() = p_pandit then
     raise exception 'Reviewer access required';
@@ -67,7 +75,11 @@ begin
   if not exists(select 1 from public.pandit_profiles where id = p_pandit and status in ('pending','under_review')) then
     raise exception 'Applicant is not awaiting review';
   end if;
-  insert into public.kyc_interviews(pandit_id,reviewer_id) values(p_pandit,auth.uid()) returning id into result;
+  select d.doc_type into document_type from public.kyc_documents d
+    where d.pandit_id = p_pandit and d.doc_role = 'identity';
+  if document_type is null then raise exception 'Applicant must select an identity type first'; end if;
+  insert into public.kyc_interviews(pandit_id,reviewer_id,id_type)
+    values(p_pandit,auth.uid(),document_type) returning id into result;
   return result;
 end;
 $$;
@@ -88,6 +100,14 @@ begin
     join storage.objects o on o.bucket_id = 'kyc-interview-evidence' and o.name = c.storage_path
     where c.interview_id = p_session and c.category = 'id_front'
   ) then raise exception 'Capture the ID front before completing'; end if;
+  if p_complete and exists (
+    select 1 from public.kyc_interviews i where i.id = p_session
+      and i.id_type in ('aadhaar','voter_id')
+  ) and not exists (
+    select 1 from public.kyc_interview_captures c
+    join storage.objects o on o.bucket_id = 'kyc-interview-evidence' and o.name = c.storage_path
+    where c.interview_id = p_session and c.category = 'id_back'
+  ) then raise exception 'Capture the ID back for Aadhaar or Voter ID before completing'; end if;
   update public.kyc_interviews set status = case when p_complete then 'completed' else 'cancelled' end,
     completed_at = case when p_complete then now() else null end
   where id = p_session and reviewer_id = auth.uid() and public.is_kyc_reviewer()

@@ -94,9 +94,23 @@ $('signout').onclick=()=>run(async()=>{
     auth=null;session=null;show('room',false);show('workspace',false);show('login',true);
   }
 });
+const idNames={aadhaar:'Aadhaar',voter_id:'Voter ID',pan:'PAN',
+  driving_licence:'Driving licence',passport:'Passport',ration_card:'Ration card'};
+function configureIdRule(s) {
+  const both=['aadhaar','voter_id'].includes(s.id_type);
+  const optionalBack=['driving_licence','ration_card'].includes(s.id_type);
+  $('idRule').textContent=(idNames[s.id_type] || s.id_type)+' · '+
+    (both?'Front and back required':optionalBack?'Front required, back optional':
+      s.id_type==='passport'?'Photo page required':'Front only');
+  const back=$('category').querySelector('[value="id_back"]');
+  back.disabled=!both && !optionalBack;
+  $('category').querySelector('[value="id_front"]').textContent=
+    s.id_type==='passport'?'Passport photo page':'ID front';
+  $('category').value='id_front';
+}
 async function openRoom(s) {
   await closeMedia(); session=s; role=s.reviewer_id===auth.user.id?'reviewer':'applicant';
-  cursor=0;pendingIce=[];request=null;show('room',true);show('consent',role==='applicant' && s.status==='open');
+  cursor=0;pendingIce=[];request=null;configureIdRule(s);show('room',true);show('consent',role==='applicant' && s.status==='open');
   show('requestControls',role==='reviewer');show('captureControls',false);show('preview',false);show('upload',false);show('discard',false);
   await listCaptures();
   if (s.status==='active') await startCall();
