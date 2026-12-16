@@ -188,7 +188,6 @@ abstract class AppStrings {
 
   String get ceremony;
   String get browseTitle;
-  String get signIn;
   String get searchCeremonyHint;
   String get signInToPostBanner;
   String get ceremoniesTitle;
