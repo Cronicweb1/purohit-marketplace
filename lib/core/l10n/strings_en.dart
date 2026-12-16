@@ -46,7 +46,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get landingForPurohits => 'For purohits';
   @override
-  String get landingFamilyHeadline => 'Find the right purohit,\nnot just any purohit';
+  String get landingFamilyHeadline =>
+      'Find the right purohit,\nnot just any purohit';
   @override
   String get landingPurohitHeadline => 'Your knowledge,\nfinally easy to find';
 
@@ -352,6 +353,65 @@ class AppStringsEn extends AppStrings {
   @override
   String get ceremony => 'Ceremony';
   @override
+  String get browseTitle => 'Browse';
+  @override
+  String get signIn => 'Sign in';
+  @override
+  String get searchCeremonyHint => 'Search a ceremony';
+  @override
+  String get signInToPostBanner =>
+      'Sign in to post a ceremony and receive quotes from verified purohits.';
+  @override
+  String get ceremoniesTitle => 'Ceremonies';
+  @override
+  String get verifiedPurohitsTitle => 'Verified purohits';
+  @override
+  String get noCeremonyMatches => 'No ceremony matches';
+  @override
+  String get noCeremonyMatchesBody =>
+      'Try a shorter search, or the Hindi name.';
+  @override
+  String get multiDay => 'Multi-day';
+  @override
+  String experienceYears(int years) => '$years yrs experience';
+  @override
+  String fromFee(String amount) => 'from $amount';
+  @override
+  String get couldNotLoadPurohits => 'Could not load purohits right now.';
+  @override
+  String get noVerifiedPurohits => 'No verified purohits yet';
+  @override
+  String get noVerifiedPurohitsBody =>
+      'Listings appear here once an admin approves them.';
+  @override
+  String get ceremonyWhy => 'Why this ceremony is performed';
+  @override
+  String get ceremonyHistory => 'Historical background';
+  @override
+  String get ceremonyCustomsNote =>
+      'Customs vary between regions and families. Your purohit will follow the tradition you keep at home.';
+  @override
+  String get ceremonyMultiDay => 'Multi day';
+  @override
+  String get ceremonySpeciality => 'Speciality';
+  @override
+  String get ceremonyPost => 'Post this ceremony';
+  @override
+  String get ceremonyBrowsePurohits => 'Browse purohits';
+  @override
+  String get ceremonyGoToDiscover => 'Go to Discover';
+  @override
+  String get ceremonySignInContinue => 'Sign in to continue';
+  @override
+  String get ceremonySpecialityNote =>
+      'This is a purohit speciality rather than a ceremony you book directly. Browse purohits who offer it.';
+  @override
+  String get ceremonyPurohitNote =>
+      'You are signed in as a purohit. Families post this ceremony and you will see it in Discover.';
+  @override
+  String get ceremonySignInNote =>
+      'Sign in to post this ceremony and receive quotes from verified purohits near you.';
+  @override
   String get notVisibleToYou => 'Not visible to you';
   @override
   String get notVisibleToYouBody =>
@@ -390,7 +450,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get confirmAction => 'Confirm';
   @override
-  String purohitConfirmed(String name) => '$name is confirmed for this ceremony.';
+  String purohitConfirmed(String name) =>
+      '$name is confirmed for this ceremony.';
   @override
   String couldNotConfirm(String detail) => 'Could not confirm: $detail';
   @override
@@ -511,7 +572,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get noSelectedJobsYet => 'No selected jobs yet';
   @override
-  String get selectedJobsBody => 'Jobs where a family selects you will appear here.';
+  String get selectedJobsBody =>
+      'Jobs where a family selects you will appear here.';
   @override
   String get currentlyDoing => 'Currently doing';
   @override
@@ -521,11 +583,13 @@ class AppStringsEn extends AppStrings {
   @override
   String get noConversationsYet => 'No conversations yet';
   @override
-  String get conversationEmptyBody => 'A chat opens when a family reaches out to a purohit who applied to their ceremony.';
+  String get conversationEmptyBody =>
+      'A chat opens when a family reaches out to a purohit who applied to their ceremony.';
   @override
   String get sayHello => 'Say hello';
   @override
-  String get chatEmptyBody => 'Ask about the ritual, the samagri, or the timing before you finalise anyone.';
+  String get chatEmptyBody =>
+      'Ask about the ritual, the samagri, or the timing before you finalise anyone.';
   @override
   String get writeMessage => 'Write a message';
   @override
@@ -534,5 +598,4 @@ class AppStringsEn extends AppStrings {
   String get couldNotSendMessage => 'Could not send.';
   @override
   String get statusPurohitSelected => 'Purohit selected';
-
 }
