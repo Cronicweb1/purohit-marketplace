@@ -25,6 +25,11 @@ class VerificationRepository {
       'certificates(id, kind, institution, issued_on, storage_provider, storage_path, evidence_type), '
       'guru_references(id, guru_name, guru_phone, gurukul_name, years_studied, notes), '
       'kyc_documents(id, doc_role, doc_type, storage_provider, storage_path, mime_type, size_bytes, created_at)';
+  static const _notesColumn =
+      ', kyc_review_notes(id, reviewer_id, note, created_at)';
+  static const _interviewColumns =
+      ', kyc_interviews(status, reviewer_id, id_type, created_at, consent_at, completed_at, '
+      'kyc_interview_captures(category, label, storage_path))';
 
   // ------------------------------------------------------------- purohit side
 
@@ -232,14 +237,28 @@ class VerificationRepository {
   /// The verification queue. Readable only because `pandit_public_read`,
   /// `certs_owner` and `guru_owner` all carry an `is_admin()` escape hatch —
   /// a non-admin calling this gets their own row back at most, never an error.
-  Future<List<VerificationCase>> queue({String status = 'pending'}) async {
+  Future<List<VerificationCase>> queue(
+      {String status = 'pending',
+      int page = 0,
+      String search = '',
+      String sort = 'newest'}) async {
     if (!supabaseReady) return const [];
-    final res = await supabase
-        .from('pandit_profiles')
-        .select(_caseColumns)
-        .eq('status', status)
-        .order('created_at')
-        .limit(100);
+    final term = search.trim();
+    final select = term.isEmpty
+        ? '$_caseColumns$_interviewColumns$_notesColumn'
+        : 'id, status, dob, bio, experience_years, base_fee, service_radius_km, languages, is_available, created_at, '
+            'profiles!inner(full_name, avatar_url), cities(name, state), '
+            'certificates(id, kind, institution, issued_on, storage_provider, storage_path, evidence_type), '
+            'guru_references(id, guru_name, guru_phone, gurukul_name, years_studied, notes), '
+            'kyc_documents(id, doc_role, doc_type, storage_provider, storage_path, mime_type, size_bytes, created_at)$_interviewColumns$_notesColumn';
+    dynamic query =
+        supabase.from('pandit_profiles').select(select).eq('status', status);
+    if (term.isNotEmpty) query = query.ilike('profiles.full_name', '%$term%');
+    query = sort == 'name'
+        ? query.order('full_name', referencedTable: 'profiles')
+        : query.order('created_at', ascending: sort == 'oldest');
+    query = query.range(page * 50, page * 50 + 49);
+    final res = await query;
     return (res as List)
         .map((e) =>
             VerificationCase.fromMap(Map<String, dynamic>.from(e as Map)))
@@ -257,16 +276,21 @@ class VerificationRepository {
   }) async {
     if (!supabaseReady) return;
 
-    await supabase
-        .from('pandit_profiles')
-        .update({'status': toStatus}).eq('id', panditId);
+    await supabase.rpc('decide_pandit_verification', params: {
+      'p_pandit': panditId,
+      'p_expected_status': fromStatus,
+      'p_to_status': toStatus,
+      'p_reason': reason?.trim(),
+    });
+  }
 
-    await supabase.from('verification_events').insert({
+  Future<void> addReviewNote(
+      {required String panditId, required String note}) async {
+    if (!supabaseReady) return;
+    await supabase.from('kyc_review_notes').insert({
       'pandit_id': panditId,
-      'from_status': fromStatus,
-      'to_status': toStatus,
-      'actor_id': currentUserId,
-      if ((reason ?? '').trim().isNotEmpty) 'reason': reason!.trim(),
+      'reviewer_id': currentUserId,
+      'note': note.trim(),
     });
   }
 }
@@ -276,10 +300,18 @@ final verificationRepositoryProvider =
 
 /// Which bucket of the queue the admin screen is looking at.
 final adminQueueFilterProvider = StateProvider<String>((ref) => 'pending');
+final adminQueuePageProvider = StateProvider<int>((ref) => 0);
+final adminQueueSearchProvider = StateProvider<String>((ref) => '');
+final adminQueueSortProvider = StateProvider<String>((ref) => 'newest');
 
 final adminQueueProvider = FutureProvider<List<VerificationCase>>((ref) {
   final status = ref.watch(adminQueueFilterProvider);
-  return ref.watch(verificationRepositoryProvider).queue(status: status);
+  final page = ref.watch(adminQueuePageProvider);
+  final search = ref.watch(adminQueueSearchProvider);
+  final sort = ref.watch(adminQueueSortProvider);
+  return ref
+      .watch(verificationRepositoryProvider)
+      .queue(status: status, page: page, search: search, sort: sort);
 });
 
 final myCertificatesProvider = FutureProvider<List<Certificate>>(
