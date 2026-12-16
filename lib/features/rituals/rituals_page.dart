@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
+import '../../core/l10n/locale_controller.dart';
 import '../../core/session.dart';
 import '../../data/profile_repository.dart';
 import '../../data/reference_repository.dart';
@@ -10,6 +11,7 @@ import '../../models/ritual.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/skeletons.dart';
 import '../../widgets/states.dart';
+import '../../widgets/language_picker.dart';
 
 /// The only surface that works before sign-in.
 ///
@@ -35,16 +37,18 @@ class _RitualsViewState extends ConsumerState<RitualsView> {
     final rituals = ref.watch(bookableRitualsProvider);
     final pandits = ref.watch(approvedPanditsProvider);
     final session = ref.watch(sessionProvider);
+    final t = ref.watch(stringsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Browse'),
+        title: Text(t.browseTitle),
         automaticallyImplyLeading: false,
         actions: [
+          const LanguageButton(),
           if (widget.standalone)
             TextButton(
               onPressed: () => context.go('/sign-in'),
-              child: const Text('Sign in'),
+              child: Text(t.signIn),
             ),
         ],
       ),
@@ -60,8 +64,8 @@ class _RitualsViewState extends ConsumerState<RitualsView> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.sm),
                 child: TextField(
-                  decoration: const InputDecoration(
-                    hintText: 'Search a ceremony',
+                  decoration: InputDecoration(
+                    hintText: t.searchCeremonyHint,
                     prefixIcon: Icon(Icons.search, size: 20),
                   ),
                   onChanged: (v) => setState(() => _query = v),
@@ -69,15 +73,13 @@ class _RitualsViewState extends ConsumerState<RitualsView> {
               ),
             ),
             if (session.status == SessionStatus.signedOut)
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: NoticeBanner(
                   icon: Icons.lock_outline,
-                  message:
-                      'Sign in to post a ceremony and receive quotes from '
-                      'verified purohits.',
+                  message: t.signInToPostBanner,
                 ),
               ),
-            const SliverToBoxAdapter(child: SectionHeader(title: 'Ceremonies')),
+            SliverToBoxAdapter(child: SectionHeader(title: t.ceremoniesTitle)),
             rituals.when(
               loading: () => const SliverToBoxAdapter(
                 child: TileSkeletonColumn(count: 5),
@@ -89,14 +91,13 @@ class _RitualsViewState extends ConsumerState<RitualsView> {
                 ),
               ),
               data: (list) {
-                final filtered =
-                    list.where((r) => r.matches(_query)).toList();
+                final filtered = list.where((r) => r.matches(_query)).toList();
                 if (filtered.isEmpty) {
-                  return const SliverToBoxAdapter(
+                  return SliverToBoxAdapter(
                     child: EmptyState(
                       icon: Icons.search_off,
-                      title: 'No ceremony matches',
-                      message: 'Try a shorter search, or the Hindi name.',
+                      title: t.noCeremonyMatches,
+                      message: t.noCeremonyMatchesBody,
                     ),
                   );
                 }
@@ -116,35 +117,34 @@ class _RitualsViewState extends ConsumerState<RitualsView> {
                 );
               },
             ),
-            const SliverToBoxAdapter(
-              child: SectionHeader(title: 'Verified purohits'),
-            ),
+            SliverToBoxAdapter(
+                child: SectionHeader(title: t.verifiedPurohitsTitle)),
             pandits.when(
               loading: () => const SliverToBoxAdapter(
                 child: TileSkeletonColumn(count: 3),
               ),
-              error: (e, _) => const SliverToBoxAdapter(
+              error: (e, _) => SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.all(Gap.lg),
                   child: Text(
-                    'Could not load purohits right now.',
+                    t.couldNotLoadPurohits,
                     style: TextStyle(color: AppColors.inkFaint),
                   ),
                 ),
               ),
               data: (list) {
                 if (list.isEmpty) {
-                  return const SliverToBoxAdapter(
+                  return SliverToBoxAdapter(
                     child: EmptyState(
                       icon: Icons.person_search,
-                      title: 'No verified purohits yet',
-                      message:
-                          'Listings appear here once an admin approves them.',
+                      title: t.noVerifiedPurohits,
+                      message: t.noVerifiedPurohitsBody,
                     ),
                   );
                 }
                 return SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.xxl),
+                  padding:
+                      const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.xxl),
                   sliver: SliverList.separated(
                     itemCount: list.length,
                     separatorBuilder: (_, __) => const SizedBox(height: Gap.sm),
@@ -169,6 +169,10 @@ class _RitualTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final duration = ritual.typicalDurationMinutes;
+    final hindi = Localizations.localeOf(context).languageCode == 'hi';
+    final displayName = hindi && ritual.nameHi?.isNotEmpty == true
+        ? ritual.nameHi!
+        : ritual.name;
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
@@ -186,7 +190,7 @@ class _RitualTile extends StatelessWidget {
           ),
           alignment: Alignment.center,
           child: Text(
-            initialsOf(ritual.name),
+            initialsOf(displayName),
             style: const TextStyle(
               fontWeight: FontWeight.w700,
               color: AppColors.saffronDark,
@@ -194,14 +198,17 @@ class _RitualTile extends StatelessWidget {
           ),
         ),
         title: Text(
-          ritual.name,
+          displayName,
           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
         ),
         subtitle: Text(
           [
-            if (ritual.nameHi != null) ritual.nameHi!,
+            if (hindi && ritual.nameHi != null) ritual.name,
+            if (!hindi && ritual.nameHi != null) ritual.nameHi!,
             if (ritual.isMultiDay)
-              'Multi-day'
+              Localizations.localeOf(context).languageCode == 'hi'
+                  ? 'कई दिनों का'
+                  : 'Multi-day'
             else if (duration != null)
               '${(duration / 60).toStringAsFixed(duration % 60 == 0 ? 0 : 1)} hr',
           ].join(' · '),
@@ -213,15 +220,17 @@ class _RitualTile extends StatelessWidget {
   }
 }
 
-class _PanditTile extends StatelessWidget {
+class _PanditTile extends ConsumerWidget {
   const _PanditTile({required this.row});
 
   final Map<String, dynamic> row;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(stringsProvider);
     final profile = row['profiles'];
-    final name = profile is Map ? '${profile['full_name'] ?? 'Purohit'}' : 'Purohit';
+    final name =
+        profile is Map ? '${profile['full_name'] ?? 'Purohit'}' : 'Purohit';
     final years = row['experience_years'];
     final fee = row['base_fee'];
     final bio = row['bio'];
@@ -269,8 +278,9 @@ class _PanditTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     [
-                      if (years != null) '$years yrs experience',
-                      if (fee != null) 'from ${formatMoney(fee as num)}',
+                      if (years != null)
+                        t.experienceYears((years as num).toInt()),
+                      if (fee != null) t.fromFee(formatMoney(fee as num)),
                     ].join(' · '),
                     style: const TextStyle(
                       fontSize: 12.5,
