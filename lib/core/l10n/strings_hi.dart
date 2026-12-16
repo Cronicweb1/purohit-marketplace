@@ -357,8 +357,6 @@ class AppStringsHi extends AppStrings {
   @override
   String get browseTitle => 'संस्कार खोजें';
   @override
-  String get signIn => 'साइन इन';
-  @override
   String get searchCeremonyHint => 'कोई संस्कार खोजें';
   @override
   String get signInToPostBanner =>
