@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/l10n/locale_controller.dart';
 import '../../core/session.dart';
 import '../../data/reference_repository.dart';
 import '../../models/ritual.dart';
@@ -63,6 +64,8 @@ class _DetailBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lore = loreFor(ritual);
+    final t = ref.watch(stringsProvider);
+    final isHindi = ref.watch(localeProvider).code == 'hi';
     final text = Theme.of(context).textTheme;
     var step = 0;
     int nextDelay() => 60 * step++;
@@ -71,7 +74,7 @@ class _DetailBody extends ConsumerWidget {
       children: [
         CustomScrollView(
           slivers: [
-            _CeremonyHeader(ritual: ritual, lore: lore),
+            _CeremonyHeader(ritual: ritual, lore: lore, isHindi: isHindi),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(Gap.lg, Gap.xl, Gap.lg, 140),
               sliver: SliverList(
@@ -79,7 +82,7 @@ class _DetailBody extends ConsumerWidget {
                   _Reveal(
                     delayMs: nextDelay(),
                     child: _Section(
-                      title: 'Why this ceremony is performed',
+                      title: t.ceremonyWhy,
                       body: lore.why,
                     ),
                   ),
@@ -92,7 +95,7 @@ class _DetailBody extends ConsumerWidget {
                   _Reveal(
                     delayMs: nextDelay(),
                     child: _Section(
-                      title: 'Historical background',
+                      title: t.ceremonyHistory,
                       body: lore.history,
                     ),
                   ),
@@ -114,8 +117,7 @@ class _DetailBody extends ConsumerWidget {
                   _Reveal(
                     delayMs: nextDelay(),
                     child: Text(
-                      'Customs vary between regions and families. Your purohit '
-                      'will follow the tradition you keep at home.',
+                      t.ceremonyCustomsNote,
                       style: text.bodySmall?.copyWith(
                         color: AppColors.inkFaint,
                         height: 1.5,
@@ -141,20 +143,22 @@ class _DetailBody extends ConsumerWidget {
 /// Collapsing saffron header carrying the name, the Devanagari name and the
 /// duration chips.
 class _CeremonyHeader extends StatelessWidget {
-  const _CeremonyHeader({required this.ritual, required this.lore});
+  const _CeremonyHeader(
+      {required this.ritual, required this.lore, required this.isHindi});
 
   final Ritual ritual;
   final CeremonyLore lore;
+  final bool isHindi;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final chips = <String>[
       if (ritual.isMultiDay)
-        'Multi day'
+        (isHindi ? 'कई दिनों का' : 'Multi day')
       else if (ritual.typicalDurationMinutes != null)
         _durationLabel(ritual.typicalDurationMinutes!),
-      if (!ritual.bookable) 'Speciality',
+      if (!ritual.bookable) (isHindi ? 'विशेष सेवा' : 'Speciality'),
     ];
 
     return SliverAppBar(
@@ -163,7 +167,7 @@ class _CeremonyHeader extends StatelessWidget {
       backgroundColor: AppColors.saffronDark,
       foregroundColor: Colors.white,
       title: Text(
-        ritual.name,
+        isHindi && ritual.nameHi != null ? ritual.nameHi! : ritual.name,
         style: const TextStyle(color: Colors.white, fontSize: 17),
       ),
       flexibleSpace: FlexibleSpaceBar(
@@ -196,7 +200,9 @@ class _CeremonyHeader extends StatelessWidget {
                     ),
                   SizedBox(height: Gap.sm),
                   Text(
-                    ritual.name,
+                    isHindi && ritual.nameHi != null
+                        ? ritual.nameHi!
+                        : ritual.name,
                     style: text.headlineMedium?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
@@ -513,6 +519,7 @@ class _CeremonyCta extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
+    final t = ref.watch(stringsProvider);
     final text = Theme.of(context).textTheme;
     final signedIn = session.status == SessionStatus.ready;
     final isPurohit = signedIn && session.isPurohit;
@@ -522,22 +529,19 @@ class _CeremonyCta extends ConsumerWidget {
     VoidCallback? onTap;
 
     if (!ritual.bookable) {
-      note = 'This is a purohit speciality rather than a ceremony you book '
-          'directly. Browse purohits who offer it.';
-      label = 'Browse purohits';
+      note = t.ceremonySpecialityNote;
+      label = t.ceremonyBrowsePurohits;
       onTap = () => context.go('/browse');
     } else if (isPurohit) {
-      note = 'You are signed in as a purohit. Families post this ceremony and '
-          'you will see it in Discover.';
-      label = 'Go to Discover';
+      note = t.ceremonyPurohitNote;
+      label = t.ceremonyGoToDiscover;
       onTap = () => context.go('/jobs');
     } else if (signedIn) {
-      label = 'Post this ceremony';
+      label = t.ceremonyPost;
       onTap = () => context.go('/post?ritual=${ritual.id}');
     } else {
-      note = 'Sign in to post this ceremony and receive quotes from verified '
-          'purohits near you.';
-      label = 'Sign in to continue';
+      note = t.ceremonySignInNote;
+      label = t.ceremonySignInContinue;
       onTap = () => context.go('/sign-in');
     }
 
