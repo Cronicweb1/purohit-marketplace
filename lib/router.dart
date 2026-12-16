@@ -88,6 +88,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         case SessionStatus.signedOut:
           return isPublic ? null : '/sign-in';
         case SessionStatus.needsOnboarding:
+          if (loc == '/admin' && ref.read(sessionProvider).canReviewKyc)
+            return null;
           return loc == '/onboarding' ? null : '/onboarding';
         case SessionStatus.ready:
           // Signed in, so the landing funnel and the login forms have nothing
@@ -216,7 +218,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           // the branch list stays the same length for everyone and the index
           // contract documented above holds.
           StatefulShellBranch(routes: [
-            GoRoute(path: '/messages', builder: (_, __) => const MessagesPage()),
+            GoRoute(
+                path: '/messages', builder: (_, __) => const MessagesPage()),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
