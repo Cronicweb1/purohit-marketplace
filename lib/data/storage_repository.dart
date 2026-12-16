@@ -8,6 +8,7 @@ import '../core/supabase_providers.dart';
 /// Private bucket created in migration 0006. Images only, 5 MB ceiling,
 /// per-user folder policies.
 const String kVerificationBucket = 'verification-docs';
+const String kKycInterviewBucket = 'kyc-interview-evidence';
 
 /// Avatars and portfolio photos. Public, unlike `verification-docs`: these
 /// are meant to be seen by strangers, and re-signing a URL for every tile in a

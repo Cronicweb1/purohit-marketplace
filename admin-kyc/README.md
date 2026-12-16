@@ -14,7 +14,7 @@ The workspace does not record calls. Completion requires an ID front capture. Aa
 
 ## Deployment
 
-Apply migrations 0014 and 0015 in order after reviewing rollout impact. Existing approved profiles remain approved. Existing pending applicants may need to resubmit training evidence. After 0015, new approvals also require a completed interview.
+Apply migrations 0014, 0015, and 0016 in order after reviewing rollout impact. Existing approved profiles remain approved. Existing pending applicants may need to resubmit training evidence. After 0015, new approvals also require a completed interview. Migration 0016 adds assigned-reviewer access, internal review notes, transcript-photo evidence, and atomic admin status decisions. Reviewers can read only cases assigned through their interviews; only admins can approve or reject.
 
 Deploy this directory as a separate Worker with Wrangler. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` to the project's public client values. Never use the service-role key. Configure a custom domain and share its HTTPS address with applicants and reviewers. The existing public showcase Worker remains unchanged.
 
@@ -23,3 +23,7 @@ WebRTC needs a TURN relay for restrictive networks. Set `ICE_SERVERS_JSON` to an
 Before launch, configure privacy notice, retention/deletion procedures, access reviews and a support process. Test on real Android/iOS browsers and restrictive networks, including denied permissions, consent withdrawal, signed image access and role isolation. Images are stored in a private bucket. No automated identity verification or bank-grade certification is implied.
 
 To expose the workspace link in the Flutter registration and admin screens, build with `--dart-define=KYC_WEB_URL=https://your-kyc-host.example` after configuring the Worker.
+
+## Android release signing
+
+The release workflow reads four environment secrets from the protected `android-release` environment: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and `ANDROID_STORE_PASSWORD`. Restrict this environment to version tags matching `v*` and require a reviewer. GitHub Actions pull requests and ordinary branch builds use `android-ci`, which must contain no signing secrets. Tag builds fail if the secrets are missing and pause for review before accessing them. The build number comes from the monotonically increasing GitHub Actions run number so Android accepts each release as a newer update. Keep a secure backup of the keystore and passwords. Losing the key prevents upgrades signed with it. The current APK was signed with a temporary CI debug key, so moving from it to the persistent release key requires a one-time uninstall and reinstall. Future releases using the persistent key install as updates.

@@ -119,7 +119,8 @@ class AppStringsHi extends AppStrings {
   @override
   String get aboutEyebrow => 'पुरोहित क्या करता है';
   @override
-  String get aboutHeadline => 'उन क्षणों के लिए एक मंच\nजो सबसे ज़्यादा मायने रखते हैं';
+  String get aboutHeadline =>
+      'उन क्षणों के लिए एक मंच\nजो सबसे ज़्यादा मायने रखते हैं';
   @override
   String get aboutBody =>
       'पंडित जी की तलाश आज भी परिवार में इधर-उधर घूमते फ़ोन नंबरों से चलती है। '
@@ -164,7 +165,8 @@ class AppStringsHi extends AppStrings {
   @override
   String get gatePurohitHeadline => 'अपने आसपास के परिवारों से\nबुकिंग लीजिए';
   @override
-  String get gateFamilyHeadline => 'अपने अनुष्ठान के लिए\nसत्यापित पुरोहित बुक कीजिए';
+  String get gateFamilyHeadline =>
+      'अपने अनुष्ठान के लिए\nसत्यापित पुरोहित बुक कीजिए';
   @override
   String get gatePurohitBody =>
       'पुरोहित खाता बनाइए ताकि आप अपनी सेवाएँ सूचीबद्ध कर सकें, अपने क्षेत्र के '
@@ -353,6 +355,64 @@ class AppStringsHi extends AppStrings {
   @override
   String get ceremony => 'संस्कार';
   @override
+  String get browseTitle => 'संस्कार खोजें';
+  @override
+  String get searchCeremonyHint => 'कोई संस्कार खोजें';
+  @override
+  String get signInToPostBanner =>
+      'संस्कार पोस्ट करने और सत्यापित पुरोहितों से प्रस्ताव पाने के लिए साइन इन करें।';
+  @override
+  String get ceremoniesTitle => 'संस्कार';
+  @override
+  String get verifiedPurohitsTitle => 'सत्यापित पुरोहित';
+  @override
+  String get noCeremonyMatches => 'कोई संस्कार नहीं मिला';
+  @override
+  String get noCeremonyMatchesBody =>
+      'छोटा शब्द खोजें या संस्कार का हिंदी नाम लिखें।';
+  @override
+  String get multiDay => 'कई दिनों का';
+  @override
+  String experienceYears(int years) => '$years वर्ष का अनुभव';
+  @override
+  String fromFee(String amount) => '$amount से';
+  @override
+  String get couldNotLoadPurohits =>
+      'अभी पुरोहितों की जानकारी लोड नहीं हो सकी।';
+  @override
+  String get noVerifiedPurohits => 'अभी कोई सत्यापित पुरोहित नहीं है';
+  @override
+  String get noVerifiedPurohitsBody =>
+      'व्यवस्थापक की मंज़ूरी के बाद पुरोहित यहाँ दिखाई देंगे।';
+  @override
+  String get ceremonyWhy => 'यह संस्कार क्यों किया जाता है';
+  @override
+  String get ceremonyHistory => 'ऐतिहासिक पृष्ठभूमि';
+  @override
+  String get ceremonyCustomsNote =>
+      'रीति-रिवाज़ क्षेत्र और परिवार के अनुसार बदलते हैं। आपके पुरोहित आपके परिवार की परंपरा का पालन करेंगे।';
+  @override
+  String get ceremonyMultiDay => 'कई दिनों का';
+  @override
+  String get ceremonySpeciality => 'विशेष सेवा';
+  @override
+  String get ceremonyPost => 'यह संस्कार पोस्ट करें';
+  @override
+  String get ceremonyBrowsePurohits => 'पुरोहित देखें';
+  @override
+  String get ceremonyGoToDiscover => 'काम देखें';
+  @override
+  String get ceremonySignInContinue => 'जारी रखने के लिए साइन इन करें';
+  @override
+  String get ceremonySpecialityNote =>
+      'यह पुरोहित की विशेष सेवा है, जिसे सीधे संस्कार के रूप में बुक नहीं किया जाता। इसे करने वाले पुरोहित देखें।';
+  @override
+  String get ceremonyPurohitNote =>
+      'आप पुरोहित के रूप में साइन इन हैं। परिवार यह संस्कार पोस्ट करेंगे और आपको यह काम में दिखाई देगा।';
+  @override
+  String get ceremonySignInNote =>
+      'यह संस्कार पोस्ट करने और पास के सत्यापित पुरोहितों से प्रस्ताव पाने के लिए साइन इन करें।';
+  @override
   String get notVisibleToYou => 'आपको दिखाई नहीं देता';
   @override
   String get notVisibleToYouBody =>
@@ -513,7 +573,8 @@ class AppStringsHi extends AppStrings {
   @override
   String get noSelectedJobsYet => 'अभी कोई चयनित काम नहीं';
   @override
-  String get selectedJobsBody => 'जिन कामों के लिए परिवार आपको चुनेंगे, वे यहाँ दिखाई देंगे।';
+  String get selectedJobsBody =>
+      'जिन कामों के लिए परिवार आपको चुनेंगे, वे यहाँ दिखाई देंगे।';
   @override
   String get currentlyDoing => 'अभी कर रहे हैं';
   @override
@@ -523,11 +584,13 @@ class AppStringsHi extends AppStrings {
   @override
   String get noConversationsYet => 'अभी कोई बातचीत नहीं';
   @override
-  String get conversationEmptyBody => 'जब कोई परिवार अपने संस्कार के लिए आवेदन करने वाले पुरोहित से संपर्क करेगा, तब यहाँ चैट शुरू होगी।';
+  String get conversationEmptyBody =>
+      'जब कोई परिवार अपने संस्कार के लिए आवेदन करने वाले पुरोहित से संपर्क करेगा, तब यहाँ चैट शुरू होगी।';
   @override
   String get sayHello => 'नमस्ते कहें';
   @override
-  String get chatEmptyBody => 'किसी को अंतिम रूप देने से पहले संस्कार, सामग्री या समय के बारे में पूछें।';
+  String get chatEmptyBody =>
+      'किसी को अंतिम रूप देने से पहले संस्कार, सामग्री या समय के बारे में पूछें।';
   @override
   String get writeMessage => 'संदेश लिखें';
   @override
@@ -536,5 +599,4 @@ class AppStringsHi extends AppStrings {
   String get couldNotSendMessage => 'संदेश भेजा नहीं जा सका।';
   @override
   String get statusPurohitSelected => 'पुरोहित चयनित';
-
 }

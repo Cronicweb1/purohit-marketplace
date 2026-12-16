@@ -56,12 +56,12 @@ class _AdminSignInPageState extends ConsumerState<AdminSignInPage> {
     await ref.read(sessionProvider.notifier).refresh();
     if (!mounted) return;
 
-    if (!ref.read(sessionProvider).isAdmin) {
+    if (!ref.read(sessionProvider).canReviewKyc) {
       // Signed in, but not privileged. Drop the session rather than silently
       // leaving them logged in on a screen that promised an admin console.
       await ref.read(sessionProvider.notifier).signOut();
       if (!mounted) return;
-      setState(() => _error = ref.read(stringsProvider).errNotAdmin);
+      setState(() => _error = 'This account is not an admin or KYC reviewer.');
       return;
     }
     if (!mounted) return;
@@ -120,8 +120,8 @@ class _AdminSignInPageState extends ConsumerState<AdminSignInPage> {
     try {
       // shouldCreateUser: false — an admin account is provisioned in Supabase,
       // never bootstrapped by typing a fresh address into this box.
-      await supabase.auth.signInWithOtp(
-          email: _email.text.trim(), shouldCreateUser: false);
+      await supabase.auth
+          .signInWithOtp(email: _email.text.trim(), shouldCreateUser: false);
       if (!mounted) return;
       setState(() => _codeSent = true);
     } catch (e) {
@@ -183,8 +183,7 @@ class _AdminSignInPageState extends ConsumerState<AdminSignInPage> {
         leading: IconButton(
           tooltip: t.back,
           icon: const Icon(Icons.arrow_back),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go('/'),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/'),
         ),
       ),
       body: SafeArea(
@@ -198,8 +197,8 @@ class _AdminSignInPageState extends ConsumerState<AdminSignInPage> {
               const SizedBox(height: Gap.lg),
               Text(
                 t.verificationConsole,
-                style: const TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.w700),
+                style:
+                    const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: Gap.sm),
               Text(

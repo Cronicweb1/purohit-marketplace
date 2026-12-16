@@ -105,6 +105,8 @@ class VerificationCase {
     this.certificates = const [],
     this.guruReferences = const [],
     this.kycDocuments = const [],
+    this.interviews = const [],
+    this.reviewNotes = const [],
     this.submittedAt,
   });
 
@@ -123,13 +125,28 @@ class VerificationCase {
   final List<Certificate> certificates;
   final List<GuruReference> guruReferences;
   final List<KycDocument> kycDocuments;
+  final List<KycInterviewSummary> interviews;
+  final List<KycReviewNote> reviewNotes;
   final DateTime? submittedAt;
 
   /// An admin should never approve someone with neither proof on file.
   bool get hasProof =>
       certificates.any(
           (c) => c.evidenceType == 'academic_transcript' && c.isStoredObject) ||
-      guruReferences.any((g) => g.guruName.trim().length >= 3 && g.hasPhone);
+      guruReferences.any((g) => g.guruName.trim().length >= 3 && g.hasPhone) ||
+      interviews.any((i) =>
+          i.status == 'completed' &&
+          i.captures.any(
+              (c) => c.category == 'transcript' || c.category == 'custom'));
+
+  KycInterviewSummary? get latestInterview => interviews.isEmpty
+      ? null
+      : interviews.reduce((a, b) => a.createdAt.isAfter(b.createdAt) ? a : b);
+
+  bool get hasCompletedInterview =>
+      interviews.any((i) => i.status == 'completed' && i.idCaptureComplete);
+  bool get canApprove =>
+      hasProof && hasIdentityDocument && hasCompletedInterview;
 
   KycDocument? get identityDocument {
     for (final d in kycDocuments) {
@@ -149,8 +166,10 @@ class VerificationCase {
   /// who they are - a separate question, and the one a family cares about.
   bool get hasIdentityDocument {
     final d = identityDocument;
-    return d != null && d.storageProvider == 'supabase' &&
-        d.storagePath.isNotEmpty && d.storagePath != 'pending-upload';
+    return d != null &&
+        d.storageProvider == 'supabase' &&
+        d.storagePath.isNotEmpty &&
+        d.storagePath != 'pending-upload';
   }
 
   static VerificationCase fromMap(Map<String, dynamic> m) {
@@ -176,9 +195,81 @@ class VerificationCase {
       kycDocuments: ((m['kyc_documents'] as List?) ?? const [])
           .map((e) => KycDocument.fromMap(Map<String, dynamic>.from(e as Map)))
           .toList(),
+      interviews: ((m['kyc_interviews'] as List?) ?? const [])
+          .map((e) =>
+              KycInterviewSummary.fromMap(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      reviewNotes: ((m['kyc_review_notes'] as List?) ?? const [])
+          .map(
+              (e) => KycReviewNote.fromMap(Map<String, dynamic>.from(e as Map)))
+          .toList(),
       submittedAt: m['created_at'] == null
           ? null
           : DateTime.tryParse(m['created_at'].toString()),
     );
   }
+}
+
+class KycReviewNote {
+  const KycReviewNote(
+      {required this.reviewerId, required this.note, required this.createdAt});
+  final String reviewerId;
+  final String note;
+  final DateTime? createdAt;
+  static KycReviewNote fromMap(Map<String, dynamic> m) => KycReviewNote(
+        reviewerId: m['reviewer_id']?.toString() ?? '',
+        note: m['note']?.toString() ?? '',
+        createdAt: DateTime.tryParse(m['created_at']?.toString() ?? ''),
+      );
+}
+
+class KycInterviewCapture {
+  const KycInterviewCapture(
+      {required this.category, required this.label, required this.storagePath});
+  final String category;
+  final String label;
+  final String storagePath;
+  static KycInterviewCapture fromMap(Map<String, dynamic> m) =>
+      KycInterviewCapture(
+          category: m['category'] as String? ?? '',
+          label: m['label'] as String? ?? 'Evidence',
+          storagePath: m['storage_path'] as String? ?? '');
+}
+
+class KycInterviewSummary {
+  const KycInterviewSummary(
+      {required this.status,
+      required this.reviewerId,
+      required this.idType,
+      required this.createdAt,
+      this.consentAt,
+      this.completedAt,
+      this.captures = const []});
+  final String status;
+  final String reviewerId;
+  final String idType;
+  final DateTime createdAt;
+  final DateTime? consentAt;
+  final DateTime? completedAt;
+  final List<KycInterviewCapture> captures;
+  bool get requiresIdBack => const {'aadhaar', 'voter_id'}.contains(idType);
+  bool get hasIdFront => captures.any((c) => c.category == 'id_front');
+  bool get hasIdBack => captures.any((c) => c.category == 'id_back');
+  bool get idCaptureComplete => hasIdFront && (!requiresIdBack || hasIdBack);
+  static KycInterviewSummary
+      fromMap(Map<String, dynamic> m) =>
+          KycInterviewSummary(
+              status: m['status'] as String? ?? 'open',
+              reviewerId: m['reviewer_id'] as String? ?? '',
+              idType: m['id_type'] as String? ?? '',
+              createdAt: DateTime.tryParse(m['created_at']?.toString() ?? '') ??
+                  DateTime.fromMillisecondsSinceEpoch(0),
+              consentAt: DateTime.tryParse(m['consent_at']?.toString() ?? ''),
+              completedAt:
+                  DateTime.tryParse(m['completed_at']?.toString() ?? ''),
+              captures:
+                  ((m['kyc_interview_captures'] as List?) ?? const [])
+                      .map((e) => KycInterviewCapture.fromMap(
+                          Map<String, dynamic>.from(e as Map)))
+                      .toList());
 }

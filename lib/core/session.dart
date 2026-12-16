@@ -26,6 +26,7 @@ class SessionState {
     this.pandit,
     this.email,
     this.isAdmin = false,
+    this.isKycReviewer = false,
   });
 
   final SessionStatus status;
@@ -41,6 +42,8 @@ class SessionState {
   /// This flag only hides UI. Every admin action is re-checked server-side by
   /// `public.is_admin()` in RLS and by the `guard_pandit_status` trigger.
   final bool isAdmin;
+  final bool isKycReviewer;
+  bool get canReviewKyc => isAdmin || isKycReviewer;
 
   /// `profiles.account_type` is the primary answer, because a purohit who has
   /// only just registered has made their choice but does not own a
@@ -51,9 +54,10 @@ class SessionState {
   /// `user_metadata` is client-writable and therefore useless for
   /// authorisation, but `account_type` is not: `guard_account_type` pins it
   /// after the signup trigger writes it, so this stays in lockstep with RLS.
-  UserRole get role => profile?.accountType == UserRole.purohit || pandit != null
-      ? UserRole.purohit
-      : UserRole.family;
+  UserRole get role =>
+      profile?.accountType == UserRole.purohit || pandit != null
+          ? UserRole.purohit
+          : UserRole.family;
 
   /// True once a purohit has an actual listing. Registration creates the
   /// account first and the listing second, so the two are not the same thing.
@@ -72,6 +76,7 @@ class SessionState {
     PanditProfile? pandit,
     String? email,
     bool? isAdmin,
+    bool? isKycReviewer,
     bool clearPandit = false,
   }) =>
       SessionState(
@@ -80,6 +85,7 @@ class SessionState {
         pandit: clearPandit ? null : (pandit ?? this.pandit),
         email: email ?? this.email,
         isAdmin: isAdmin ?? this.isAdmin,
+        isKycReviewer: isKycReviewer ?? this.isKycReviewer,
       );
 }
 
@@ -116,6 +122,7 @@ class SessionController extends Notifier<SessionState> {
     // no network call, so an admin keeps the console even when the profile
     // fetch below fails.
     final isAdmin = user.appMetadata['role'] == 'admin';
+    final isKycReviewer = user.appMetadata['role'] == 'kyc_reviewer';
 
     try {
       final profileRow = await supabase
@@ -130,6 +137,7 @@ class SessionController extends Notifier<SessionState> {
           status: SessionStatus.needsOnboarding,
           email: user.email,
           isAdmin: isAdmin,
+          isKycReviewer: isKycReviewer,
         );
         return;
       }
@@ -151,6 +159,7 @@ class SessionController extends Notifier<SessionState> {
             : PanditProfile.fromMap(Map<String, dynamic>.from(panditRow)),
         email: user.email,
         isAdmin: isAdmin,
+        isKycReviewer: isKycReviewer,
       );
     } catch (_) {
       // Offline or RLS surprise. Treat as signed-in-but-incomplete rather than
@@ -159,6 +168,7 @@ class SessionController extends Notifier<SessionState> {
         status: SessionStatus.needsOnboarding,
         email: user.email,
         isAdmin: isAdmin,
+        isKycReviewer: isKycReviewer,
       );
     }
   }

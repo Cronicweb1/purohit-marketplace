@@ -199,7 +199,7 @@ class _Hero extends ConsumerWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFFFDF2E4), AppColors.surface],
+                colors: [Color(0xFFF8EAD5), AppColors.surface],
               ),
             ),
           ),
