@@ -23,3 +23,7 @@ WebRTC needs a TURN relay for restrictive networks. Set `ICE_SERVERS_JSON` to an
 Before launch, configure privacy notice, retention/deletion procedures, access reviews and a support process. Test on real Android/iOS browsers and restrictive networks, including denied permissions, consent withdrawal, signed image access and role isolation. Images are stored in a private bucket. No automated identity verification or bank-grade certification is implied.
 
 To expose the workspace link in the Flutter registration and admin screens, build with `--dart-define=KYC_WEB_URL=https://your-kyc-host.example` after configuring the Worker.
+
+## Android release signing
+
+The release workflow accepts four repository Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and `ANDROID_STORE_PASSWORD`. Tag builds fail if these are missing. The build number comes from the monotonically increasing GitHub Actions run number so Android accepts each release as a newer update. Keep a secure backup of the keystore and passwords. Losing the key prevents upgrades signed with it. The current APK was signed with a temporary CI debug key, so moving from it to the persistent release key requires a one-time uninstall and reinstall. Future releases using the persistent key install as updates.
