@@ -6,6 +6,7 @@ import '../../core/session.dart';
 import '../../data/verification_repository.dart';
 import '../../data/storage_repository.dart';
 import '../../core/format.dart';
+import '../../core/supabase_providers.dart';
 import '../../models/verification.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/feedback.dart';
@@ -38,7 +39,7 @@ class AdminPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
 
-    if (!session.isAdmin) {
+    if (!session.canReviewKyc) {
       return Scaffold(
         appBar: AppBar(
           leading: IconButton(
@@ -53,6 +54,9 @@ class AdminPage extends ConsumerWidget {
     }
 
     final filter = ref.watch(adminQueueFilterProvider);
+    final page = ref.watch(adminQueuePageProvider);
+    final search = ref.watch(adminQueueSearchProvider);
+    final sort = ref.watch(adminQueueSortProvider);
     final queue = ref.watch(adminQueueProvider);
 
     return Scaffold(
@@ -107,6 +111,31 @@ class AdminPage extends ConsumerWidget {
       body: Column(
         children: [
           const VideoKycLink(),
+          if (!session.isAdmin)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: Gap.lg),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Reviewer access: assigned cases are read-only. Final decisions require an admin.',
+                  style: TextStyle(fontSize: 12, color: AppColors.inkMuted),
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, 0),
+            child: TextField(
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Search purohit by name',
+                isDense: true,
+              ),
+              onChanged: (value) {
+                ref.read(adminQueueSearchProvider.notifier).state = value;
+                ref.read(adminQueuePageProvider.notifier).state = 0;
+              },
+            ),
+          ),
           SizedBox(
             height: 56,
             child: ListView(
@@ -119,11 +148,37 @@ class AdminPage extends ConsumerWidget {
                     child: ChoiceChip(
                       label: Text(entry.value),
                       selected: filter == entry.key,
-                      onSelected: (_) => ref
-                          .read(adminQueueFilterProvider.notifier)
-                          .state = entry.key,
+                      onSelected: (_) {
+                        ref.read(adminQueueFilterProvider.notifier).state =
+                            entry.key;
+                        ref.read(adminQueuePageProvider.notifier).state = 0;
+                      },
                     ),
                   ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Gap.lg),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                const Text('Sort by',
+                    style: TextStyle(color: AppColors.inkMuted)),
+                const SizedBox(width: Gap.sm),
+                DropdownButton<String>(
+                  value: sort,
+                  items: const [
+                    DropdownMenuItem(value: 'newest', child: Text('Newest')),
+                    DropdownMenuItem(value: 'oldest', child: Text('Oldest')),
+                    DropdownMenuItem(value: 'name', child: Text('Name')),
+                  ],
+                  onChanged: (value) {
+                    if (value == null) return;
+                    ref.read(adminQueueSortProvider.notifier).state = value;
+                    ref.read(adminQueuePageProvider.notifier).state = 0;
+                  },
+                ),
               ],
             ),
           ),
@@ -147,10 +202,25 @@ class AdminPage extends ConsumerWidget {
                     return RefreshableBody(
                       child: EmptyState(
                         icon: Icons.verified_outlined,
-                        title: 'Queue is clear',
-                        message:
-                            'Nothing ${_filters[filter]!.toLowerCase()}. Pull '
-                            'down to check again.',
+                        title: page > 0
+                            ? 'No more cases'
+                            : search.trim().isEmpty
+                                ? 'Queue is clear'
+                                : 'No matching cases',
+                        message: page > 0
+                            ? 'You are at the end of this queue.'
+                            : search.trim().isEmpty
+                                ? 'Nothing ${_filters[filter]!.toLowerCase()}. Pull down to check again.'
+                                : 'No ${_filters[filter]!.toLowerCase()} cases match “$search”.',
+                        action: page > 0
+                            ? OutlinedButton.icon(
+                                onPressed: () => ref
+                                    .read(adminQueuePageProvider.notifier)
+                                    .state--,
+                                icon: const Icon(Icons.chevron_left),
+                                label: const Text('Previous page'),
+                              )
+                            : null,
                       ),
                     );
                   }
@@ -162,9 +232,47 @@ class AdminPage extends ConsumerWidget {
                       Gap.lg,
                       Gap.xxl,
                     ),
-                    itemCount: cases.length,
+                    itemCount: cases.length + 1,
                     separatorBuilder: (_, __) => const SizedBox(height: Gap.md),
-                    itemBuilder: (_, i) => _CaseCard(item: cases[i]),
+                    itemBuilder: (_, i) {
+                      if (i == cases.length) {
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            TextButton.icon(
+                              onPressed: page == 0
+                                  ? null
+                                  : () {
+                                      ref
+                                          .read(adminQueuePageProvider.notifier)
+                                          .state--;
+                                    },
+                              icon: const Icon(Icons.chevron_left),
+                              label: const Text('Previous'),
+                            ),
+                            Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: Gap.md),
+                                child: Text('Page ${page + 1}')),
+                            TextButton.icon(
+                              onPressed: cases.length < 50
+                                  ? null
+                                  : () {
+                                      ref
+                                          .read(adminQueuePageProvider.notifier)
+                                          .state++;
+                                    },
+                              icon: const Icon(Icons.chevron_right),
+                              label: const Text('Next'),
+                            ),
+                          ],
+                        );
+                      }
+                      return _CaseCard(
+                          item: cases[i],
+                          canDecide: session.isAdmin,
+                          canAddNote: session.canReviewKyc);
+                    },
                   );
                 },
               ),
@@ -177,8 +285,11 @@ class AdminPage extends ConsumerWidget {
 }
 
 class _CaseCard extends ConsumerStatefulWidget {
-  const _CaseCard({required this.item});
+  const _CaseCard(
+      {required this.item, required this.canDecide, required this.canAddNote});
   final VerificationCase item;
+  final bool canDecide;
+  final bool canAddNote;
 
   @override
   ConsumerState<_CaseCard> createState() => _CaseCardState();
@@ -186,6 +297,36 @@ class _CaseCard extends ConsumerStatefulWidget {
 
 class _CaseCardState extends ConsumerState<_CaseCard> {
   bool _busy = false;
+  bool _savingNote = false;
+  final _noteController = TextEditingController();
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveNote() async {
+    final note = _noteController.text.trim();
+    if (note.isEmpty) return;
+    setState(() => _savingNote = true);
+    try {
+      await ref.read(verificationRepositoryProvider).addReviewNote(
+            panditId: widget.item.panditId,
+            note: note,
+          );
+      _noteController.clear();
+      ref.invalidate(adminQueueProvider);
+      if (mounted)
+        showAppSnack(context, 'Review note saved.', tone: SnackTone.success);
+    } catch (e) {
+      if (mounted)
+        showAppSnack(context, 'Could not save note: $e',
+            tone: SnackTone.danger);
+    } finally {
+      if (mounted) setState(() => _savingNote = false);
+    }
+  }
 
   Future<void> _decide(String to) async {
     final item = widget.item;
@@ -196,10 +337,9 @@ class _CaseCardState extends ConsumerState<_CaseCard> {
     if (to == 'rejected') {
       reason = await _askReason();
       if (reason == null) return;
-    } else if (to == 'approved' &&
-        (!item.hasProof || !item.hasIdentityDocument)) {
-      showAppSnack(
-          context, 'Identity and a transcript or guru reference are required.',
+    } else if (to == 'approved' && !item.canApprove) {
+      showAppSnack(context,
+          'Approval requires identity, training proof, and a completed interview.',
           tone: SnackTone.neutral);
       return;
     }
@@ -362,6 +502,70 @@ class _CaseCardState extends ConsumerState<_CaseCard> {
               ),
               const SizedBox(height: Gap.sm),
             ],
+            for (final interview in item.interviews) ...[
+              _Row(
+                  'Video interview',
+                  '${interview.status} · ${formatDate(interview.createdAt)}'
+                      '${interview.completedAt == null ? '' : ' · completed ${formatDate(interview.completedAt!)}'}'),
+              _Row(
+                'Assigned reviewer',
+                interview.reviewerId == currentUserId
+                    ? 'You'
+                    : 'Another reviewer',
+              ),
+              _Row(
+                'ID capture checklist',
+                '${interview.hasIdFront ? 'Front captured' : 'Front missing'}'
+                    '${interview.requiresIdBack ? ' · ${interview.hasIdBack ? 'Back captured' : 'Back missing'}' : ' · Back not required'}',
+              ),
+              const SizedBox(height: Gap.sm),
+              for (final capture in interview.captures) ...[
+                _ProofBlock(
+                  icon: capture.category.startsWith('id_')
+                      ? Icons.badge_outlined
+                      : Icons.description_outlined,
+                  title:
+                      '${capture.label} · ${capture.category.replaceAll('_', ' ')}',
+                  privatePath: capture.storagePath,
+                  bucket: kKycInterviewBucket,
+                  lines: [
+                    if (interview.consentAt != null)
+                      'Consent: ${formatDate(interview.consentAt!)}',
+                  ],
+                ),
+                const SizedBox(height: Gap.sm),
+              ],
+            ],
+            if (item.reviewNotes.isNotEmpty) ...[
+              const _Row('Review notes', ''),
+              for (final note in item.reviewNotes)
+                Padding(
+                  padding: const EdgeInsets.only(top: Gap.xs),
+                  child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                          '${note.createdAt == null ? '' : '${formatDate(note.createdAt!)} · '}${note.note}',
+                          style: const TextStyle(
+                              fontSize: 13, color: AppColors.inkMuted))),
+                ),
+              const SizedBox(height: Gap.sm),
+            ],
+            if (widget.canAddNote) ...[
+              TextField(
+                controller: _noteController,
+                maxLength: 2000,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                    labelText: 'Add internal review note'),
+              ),
+              Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _savingNote ? null : _saveNote,
+                    icon: const Icon(Icons.note_add_outlined),
+                    label: Text(_savingNote ? 'Saving…' : 'Save note'),
+                  )),
+            ],
             if (!item.hasProof)
               const Align(
                 alignment: Alignment.centerLeft,
@@ -371,24 +575,49 @@ class _CaseCardState extends ConsumerState<_CaseCard> {
                 ),
               ),
             const SizedBox(height: Gap.md),
+            if (!item.hasCompletedInterview)
+              const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                      padding: EdgeInsets.only(bottom: Gap.sm),
+                      child: Text(
+                          'Complete the video interview before approval.',
+                          style: TextStyle(
+                              fontSize: 13, color: AppColors.warning)))),
+            _Row(
+                'Identity check',
+                item.hasIdentityDocument
+                    ? 'Document on file'
+                    : 'Missing required ID'),
+            const SizedBox(height: Gap.xs),
+            _Row(
+                'Training check',
+                item.hasProof
+                    ? 'Transcript or guru reference on file'
+                    : 'Missing transcript or guru reference'),
+            const SizedBox(height: Gap.xs),
+            _Row('Interview check',
+                item.hasCompletedInterview ? 'Completed' : 'Incomplete'),
+            const SizedBox(height: Gap.md),
             if (_busy)
               const Center(child: CircularProgressIndicator())
-            else
+            else if (widget.canDecide)
               Wrap(
                 spacing: Gap.sm,
                 runSpacing: Gap.sm,
                 children: [
-                  if (item.status != 'under_review')
+                  if (item.status == 'pending' || item.status == 'rejected')
                     OutlinedButton(
                       onPressed: () => _decide('under_review'),
                       child: const Text('Under review'),
                     ),
-                  if (item.status != 'approved')
+                  if (item.status == 'under_review')
                     FilledButton(
-                      onPressed: () => _decide('approved'),
+                      onPressed:
+                          item.canApprove ? () => _decide('approved') : null,
                       child: const Text('Approve'),
                     ),
-                  if (item.status != 'rejected')
+                  if (item.status == 'pending' || item.status == 'under_review')
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.danger),
@@ -423,12 +652,14 @@ class _ProofBlock extends StatelessWidget {
     required this.title,
     required this.lines,
     this.privatePath,
+    this.bucket = kVerificationBucket,
   });
 
   final IconData icon;
   final String title;
   final List<String> lines;
   final String? privatePath;
+  final String bucket;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -452,7 +683,7 @@ class _ProofBlock extends StatelessWidget {
                       style: const TextStyle(
                           fontSize: 13, fontWeight: FontWeight.w600)),
                   if (privatePath != null)
-                    _PrivateDocumentButton(path: privatePath!),
+                    _PrivateDocumentButton(path: privatePath!, bucket: bucket),
                   for (final l in lines)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
@@ -469,14 +700,15 @@ class _ProofBlock extends StatelessWidget {
 }
 
 class _PrivateDocumentButton extends ConsumerWidget {
-  const _PrivateDocumentButton({required this.path});
+  const _PrivateDocumentButton({required this.path, required this.bucket});
   final String path;
+  final String bucket;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => TextButton(
         onPressed: () async {
           final url = await ref.read(storageRepositoryProvider).signedUrl(
-                bucket: kVerificationBucket,
+                bucket: bucket,
                 path: path,
               );
           if (!context.mounted) return;
