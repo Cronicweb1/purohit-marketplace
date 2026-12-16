@@ -10,6 +10,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Release signing secrets are environment-scoped. Version-tag releases
+    # require a reviewed deployment to android-release. Other events use an
+    # environment with no signing secrets.
+    environment:
+      name: ${{ startsWith(github.ref, 'refs/tags/v') && 'android-release' || 'android-ci' }}
     permissions:
       contents: write
     steps:
