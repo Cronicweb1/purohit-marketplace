@@ -7,18 +7,19 @@ import 'package:flutter/material.dart';
 /// for primary actions. The palette is not: saffron and deep maroon read as
 /// ceremonial without tipping into kitsch.
 abstract final class AppColors {
-  static const saffron = Color(0xFFD4741A);
-  static const saffronDark = Color(0xFFA85610);
-  static const maroon = Color(0xFF8C2F1E);
-  static const marigold = Color(0xFFF2A93B);
+  // Shared with bookpandit.app: warm paper, wine, and antique gold.
+  static const saffron = Color(0xFF672E32);
+  static const saffronDark = Color(0xFF512126);
+  static const maroon = Color(0xFF672E32);
+  static const marigold = Color(0xFFB4894E);
 
-  static const ink = Color(0xFF1C1917);
-  static const inkMuted = Color(0xFF6B6560);
-  static const inkFaint = Color(0xFF9C948C);
+  static const ink = Color(0xFF30251E);
+  static const inkMuted = Color(0xFF6D6055);
+  static const inkFaint = Color(0xFF8A7C6E);
 
-  static const surface = Color(0xFFFFFBF5);
-  static const card = Colors.white;
-  static const hairline = Color(0xFFE8E1D9);
+  static const surface = Color(0xFFF8F3E9);
+  static const card = Color(0xFFFFFAF1);
+  static const hairline = Color(0xFFDFD2BD);
 
   static const success = Color(0xFF2E7D46);
   static const warning = Color(0xFFB4690E);
@@ -26,7 +27,7 @@ abstract final class AppColors {
 
   /// Low-saturation washes for banners, selected chips and status pills.
   /// Tinting a surface reads as calmer than colouring the text alone.
-  static const saffronTint = Color(0xFFFDF2E4);
+  static const saffronTint = Color(0xFFF1E5D2);
   static const successTint = Color(0xFFEAF4ED);
   static const warningTint = Color(0xFFFDF3E2);
   static const dangerTint = Color(0xFFFBEBE9);
