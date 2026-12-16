@@ -355,8 +355,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get browseTitle => 'Browse';
   @override
-  String get signIn => 'Sign in';
-  @override
   String get searchCeremonyHint => 'Search a ceremony';
   @override
   String get signInToPostBanner =>
