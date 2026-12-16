@@ -14,7 +14,7 @@ The workspace does not record calls. Completion requires an ID front capture. Aa
 
 ## Deployment
 
-Apply migrations 0014 and 0015 in order after reviewing rollout impact. Existing approved profiles remain approved. Existing pending applicants may need to resubmit training evidence. After 0015, new approvals also require a completed interview.
+Apply migrations 0014, 0015, and 0016 in order after reviewing rollout impact. Existing approved profiles remain approved. Existing pending applicants may need to resubmit training evidence. After 0015, new approvals also require a completed interview. Migration 0016 adds assigned-reviewer access, internal review notes, transcript-photo evidence, and atomic admin status decisions. Reviewers can read only cases assigned through their interviews; only admins can approve or reject.
 
 Deploy this directory as a separate Worker with Wrangler. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` to the project's public client values. Never use the service-role key. Configure a custom domain and share its HTTPS address with applicants and reviewers. The existing public showcase Worker remains unchanged.
 
