@@ -36,16 +36,34 @@ async function redis(command: unknown[]): Promise<unknown> {
 
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  let kind: Catalog;
+  let body: { kind?: Catalog; action?: string };
   try {
-    const body = await request.json();
-    if (body.kind !== "rituals" && body.kind !== "cities") {
-      return json({ error: "Unknown catalogue" }, 400);
-    }
-    kind = body.kind;
+    body = await request.json();
   } catch {
     return json({ error: "Invalid request" }, 400);
   }
+  if (body.action === "invalidate") {
+    if (body.kind !== "rituals" && body.kind !== "cities") return json({ error: "Unknown catalogue" }, 400);
+    const base = Deno.env.get("SUPABASE_URL");
+    const anon = Deno.env.get("SUPABASE_ANON_KEY");
+    const bearer = request.headers.get("Authorization");
+    if (!base || !anon || !bearer) return json({ error: "Admin sign-in required" }, 401);
+    try {
+      const userResponse = await fetch(new URL("/auth/v1/user", base), {
+        headers: { apikey: anon, Authorization: bearer },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!userResponse.ok) return json({ error: "Admin sign-in required" }, 401);
+      const user = await userResponse.json();
+      if (user?.app_metadata?.role !== "admin") return json({ error: "Admin access required" }, 403);
+    } catch {
+      return json({ error: "Could not verify admin access" }, 503);
+    }
+    const removed = await redis(["DEL", "purohit:public-catalog:v1:" + body.kind]);
+    return json({ invalidated: true }, 200, removed === 1 ? "CLEARED" : "MISS");
+  }
+  if (body.kind !== "rituals" && body.kind !== "cities") return json({ error: "Unknown catalogue" }, 400);
+  const kind = body.kind;
   const key = "purohit:public-catalog:v1:" + kind;
   const cached = await redis(["GET", key]);
   if (typeof cached === "string") {
