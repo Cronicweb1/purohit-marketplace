@@ -70,71 +70,68 @@ class _DetailBody extends ConsumerWidget {
     var step = 0;
     int nextDelay() => 60 * step++;
 
-    return Stack(
+    return Column(
       children: [
-        CustomScrollView(
-          slivers: [
-            _CeremonyHeader(ritual: ritual, lore: lore, isHindi: isHindi),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(Gap.lg, Gap.xl, Gap.lg, 140),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  _Reveal(
-                    delayMs: nextDelay(),
-                    child: _Section(
-                      title: t.ceremonyWhy,
-                      body: lore.why,
-                    ),
-                  ),
-                  SizedBox(height: Gap.xl),
-                  _Reveal(
-                    delayMs: nextDelay(),
-                    child: _QuoteCard(lore: lore),
-                  ),
-                  SizedBox(height: Gap.xl),
-                  _Reveal(
-                    delayMs: nextDelay(),
-                    child: _Section(
-                      title: t.ceremonyHistory,
-                      body: lore.history,
-                    ),
-                  ),
-                  if (lore.steps.isNotEmpty) ...[
-                    SizedBox(height: Gap.xl),
+        Expanded(
+          child: CustomScrollView(
+            slivers: [
+              _CeremonyHeader(ritual: ritual, lore: lore, isHindi: isHindi),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(Gap.lg, Gap.xl, Gap.lg, Gap.xl),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
                     _Reveal(
                       delayMs: nextDelay(),
-                      child: _StepsBlock(steps: lore.steps),
-                    ),
-                  ],
-                  if (lore.facts.isNotEmpty) ...[
-                    SizedBox(height: Gap.xl),
-                    _Reveal(
-                      delayMs: nextDelay(),
-                      child: _FactsBlock(facts: lore.facts),
-                    ),
-                  ],
-                  SizedBox(height: Gap.xl),
-                  _Reveal(
-                    delayMs: nextDelay(),
-                    child: Text(
-                      t.ceremonyCustomsNote,
-                      style: text.bodySmall?.copyWith(
-                        color: AppColors.inkFaint,
-                        height: 1.5,
+                      child: _Section(
+                        title: t.ceremonyWhy,
+                        body: lore.why,
                       ),
                     ),
-                  ),
-                ]),
+                    SizedBox(height: Gap.xl),
+                    _Reveal(
+                      delayMs: nextDelay(),
+                      child: _QuoteCard(lore: lore),
+                    ),
+                    SizedBox(height: Gap.xl),
+                    _Reveal(
+                      delayMs: nextDelay(),
+                      child: _Section(
+                        title: t.ceremonyHistory,
+                        body: lore.history,
+                      ),
+                    ),
+                    if (lore.steps.isNotEmpty) ...[
+                      SizedBox(height: Gap.xl),
+                      _Reveal(
+                        delayMs: nextDelay(),
+                        child: _StepsBlock(steps: lore.steps),
+                      ),
+                    ],
+                    if (lore.facts.isNotEmpty) ...[
+                      SizedBox(height: Gap.xl),
+                      _Reveal(
+                        delayMs: nextDelay(),
+                        child: _FactsBlock(facts: lore.facts),
+                      ),
+                    ],
+                    SizedBox(height: Gap.xl),
+                    _Reveal(
+                      delayMs: nextDelay(),
+                      child: Text(
+                        t.ceremonyCustomsNote,
+                        style: text.bodySmall?.copyWith(
+                          color: AppColors.inkFaint,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: _CeremonyCta(ritual: ritual),
-        ),
+        _CeremonyCta(ritual: ritual),
       ],
     );
   }
