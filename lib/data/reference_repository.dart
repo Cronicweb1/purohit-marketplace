@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/supabase_providers.dart';
 import '../models/city.dart';
@@ -84,16 +85,63 @@ class ReferenceRepository {
 final referenceRepositoryProvider =
     Provider<ReferenceRepository>((ref) => const ReferenceRepository());
 
+/// Revision bumped whenever a shared catalogue row changes.
+final referenceCatalogRevisionProvider = StateProvider<int>((ref) => 0);
+
+/// Keep reference data current when an administrator edits the shared
+/// catalogue in the browser portal. Postgres Changes is RLS-filtered, and the
+/// app still fetches rows through the normal repositories and anon key.
+final referenceCatalogRealtimeProvider = Provider<void>((ref) {
+  if (!supabaseReady) return;
+  final client = supabase;
+  void changed(PostgresChangePayload _) {
+    ref.read(referenceCatalogRevisionProvider.notifier).state++;
+  }
+  final channel = client.channel('public-reference-catalog')
+    ..onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'rituals',
+      callback: changed,
+    )
+    ..onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'cities',
+      callback: changed,
+    )
+    ..onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'institutions',
+      callback: changed,
+    );
+  channel.subscribe();
+  ref.onDispose(() => client.removeChannel(channel));
+});
+
 final ritualsProvider = FutureProvider<List<Ritual>>(
-  (ref) => ref.watch(referenceRepositoryProvider).rituals(),
+  (ref) {
+    ref.watch(referenceCatalogRealtimeProvider);
+    ref.watch(referenceCatalogRevisionProvider);
+    return ref.watch(referenceRepositoryProvider).rituals();
+  },
 );
 
 final citiesProvider = FutureProvider<List<City>>(
-  (ref) => ref.watch(referenceRepositoryProvider).cities(),
+  (ref) {
+    ref.watch(referenceCatalogRealtimeProvider);
+    ref.watch(referenceCatalogRevisionProvider);
+    return ref.watch(referenceRepositoryProvider).cities();
+  },
 );
 
 final institutionsProvider = FutureProvider<List<Institution>>(
-  (ref) => ref.watch(referenceRepositoryProvider).institutions(),
+  (ref) {
+    ref.watch(referenceCatalogRealtimeProvider);
+    ref.watch(referenceCatalogRevisionProvider);
+    return ref.watch(referenceRepositoryProvider).institutions();
+  },
 );
 
 /// Only the rituals a family can actually post a job for.
