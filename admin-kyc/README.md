@@ -1,5 +1,12 @@
 # Video KYC workspace
 
+The same Worker also hosts the **Admin portal** at `/admin`. Admins can manage
+verification decisions and the shared rituals, cities and institution
+catalogues used by the Flutter app. Portal writes go through Supabase with the
+signed-in admin JWT and existing RLS policies; no service-role key is shipped
+to the browser. Ritual and city edits invalidate the optional Redis catalogue
+cache. Open or refresh the relevant app screen to fetch the updated catalogue.
+
 A responsive Cloudflare Worker app for reviewers and applicants. Both sign in with their existing Supabase account. Password and email OTP sign-in are supported. Reviewers have `app_metadata.role` set to `kyc_reviewer` or `admin` by a trusted administrator. Never assign this through user-editable metadata.
 
 ## Workflow
