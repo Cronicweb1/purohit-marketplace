@@ -14,7 +14,8 @@ export default {
       });
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed',{status:405});
-    const name = url.pathname === '/' ? 'index.html' : url.pathname === '/admin' || url.pathname === '/admin/' ? 'admin.html' : url.pathname.slice(1);
+    const adminHost = url.hostname === 'admin.bookpandit.app';
+    const name = url.pathname === '/' ? (adminHost ? 'admin.html' : 'index.html') : url.pathname === '/admin' || url.pathname === '/admin/' ? 'admin.html' : url.pathname.slice(1);
     const asset = assets[name];
     if (!asset) return new Response('Not found',{status:404});
     const origin = env.SUPABASE_URL ? new URL(env.SUPABASE_URL).origin : '';
