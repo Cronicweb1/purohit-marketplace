@@ -1,6 +1,11 @@
 -- Allow the Flutter clients to refresh public reference data while an app is
 -- open after an administrator edits it in the browser portal. Row visibility
--- is still governed by each table's existing RLS policies.
+-- remains limited to public catalog data. Ritual clients filter is_active=true
+-- in their queries, while SELECT on inactive rows lets them receive the change
+-- event that removes a previously visible ritual from an open screen.
+drop policy if exists rituals_read on public.rituals;
+create policy rituals_read on public.rituals for select using (true);
+
 do $$
 begin
   if not exists (
