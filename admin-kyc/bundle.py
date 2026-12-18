@@ -3,7 +3,14 @@ from pathlib import Path
 import json
 
 root = Path(__file__).parent
-types = {"index.html":"text/html; charset=utf-8","app.js":"text/javascript; charset=utf-8","style.css":"text/css; charset=utf-8"}
+types = {
+    "index.html":"text/html; charset=utf-8",
+    "app.js":"text/javascript; charset=utf-8",
+    "style.css":"text/css; charset=utf-8",
+    "admin.html":"text/html; charset=utf-8",
+    "admin.js":"text/javascript; charset=utf-8",
+    "admin.css":"text/css; charset=utf-8",
+}
 assets = {name: {"type": mime, "body": (root / "public" / name).read_text()} for name, mime in types.items()}
 prefix = "const assets = " + json.dumps(assets, ensure_ascii=True) + ";\n"
 worker = """
@@ -21,7 +28,7 @@ export default {
       });
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed',{status:405});
-    const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+    const name = url.pathname === '/' ? 'index.html' : url.pathname === '/admin' || url.pathname === '/admin/' ? 'admin.html' : url.pathname.slice(1);
     const asset = assets[name];
     if (!asset) return new Response('Not found',{status:404});
     const origin = env.SUPABASE_URL ? new URL(env.SUPABASE_URL).origin : '';
